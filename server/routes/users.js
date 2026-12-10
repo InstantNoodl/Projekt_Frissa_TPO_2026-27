@@ -15,7 +15,7 @@ const router = express.Router();
 
 /**
  * @swagger
- * /api/users/register:
+ * /users/register:
  *   post:
  *     summary: Registracija novega uporabnika
  *     tags: [Users]
@@ -88,7 +88,7 @@ router.post('/register', async (req, res) => {
 
 /**
  * @swagger
- * /api/users/login:
+ * /users/login:
  *   post:
  *     summary: Prijava uporabnika
  *     tags: [Users]

@@ -9,7 +9,7 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json());
-app.use('/api/users', usersRouter);
+app.use('/users', usersRouter);
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.get("/api/",authenticateToken,(req, res) => {

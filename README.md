@@ -2,15 +2,15 @@
 Spletna šahovska platforma z možnostjo večigralske igre in igre proti računalniku - narejena za predmet TPO v študijskem letu 2026/27.
 
 # API
-Zaledni del poženemo z `npm run start`. To požene nodemon, tako da se ob vsaki spremembi datoteke API samodejno ponovno zažene. Nastavljen je tudi NGINX obratni posrednik (reverse proxy), ki samodejno preusmeri `/api` klice na port 3000, kjer teče API.
+Zaledni del poženemo z `npm run start`. To požene nodemon, tako da se ob vsaki spremembi datoteke API samodejno ponovno zažene. Nastavljen je tudi NGINX obratni posrednik (reverse proxy), ki samodejno preusmeri klice na poddomeni api na port 3000, kjer teče API.
 
 Koren API-ja je:
-`http://SERVER_IP/api`
+`https://api.frissa.top`
 
 Dokumentacija API-ja je dostopna na:
-`http://SERVER_IP/api-docs`
+`https://api.frissa.top/api-docs/`
 
-Do logov na strežniku dostopamo z ukazom `pm2 logs frissa-api`
+Do logov na strežniku dostopamo z ukazom `sudo pm2 logs frissa-api`
 
 # Baza
 Baza je instanca MariaDB.

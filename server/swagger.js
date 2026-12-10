@@ -10,7 +10,7 @@ const options = {
         },
         servers: [
             {
-                url: '/api',
+                url: '/',
                 description: 'API server'
             }
         ]
