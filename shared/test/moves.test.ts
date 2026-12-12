@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+    bishopMoves,
     indexToSquare,
     kingMoves,
     knightMoves,
     parseFen,
+    queenMoves,
+    rookMoves,
     squareToIndex,
     START_FEN,
     type BoardMove,
@@ -90,5 +93,111 @@ describe("kingMoves", () => {
         // e1: črni kralj, d2: beli kmet (lahko vzame), e2: črni kmet (ne more tja)
         const pos = parseFen("8/8/8/8/8/8/3Pp3/4k3 b - - 0 1");
         expect(targets(kingMoves(pos, squareToIndex("e1")))).toEqual(["d1", "d2", "f1", "f2"]);
+    });
+});
+
+const KIWIPETE = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+
+describe("bishopMoves", () => {
+    it("na sredini prazne plošče ima 13 potez", () => {
+        const pos = parseFen("8/8/8/8/3B4/8/8/8 w - - 0 1");
+        const from = squareToIndex("d4");
+        const moves = bishopMoves(pos, from);
+        expect(targets(moves)).toEqual(["a1", "a7", "b2", "b6", "c3", "c5", "e3", "e5", "f2", "f6", "g1", "g7", "h8"]);
+        expect(moves.every((m) => m.from === from)).toBe(true);
+    });
+
+    it("iz kota gre po celi diagonali", () => {
+        const pos = parseFen("8/8/8/8/8/8/8/B7 w - - 0 1");
+        expect(targets(bishopMoves(pos, squareToIndex("a1")))).toEqual(["b2", "c3", "d4", "e5", "f6", "g7", "h8"]);
+    });
+
+    it("na robu ne preide na drugo stran plošče", () => {
+        const h4 = parseFen("8/8/8/8/7B/8/8/8 w - - 0 1");
+        expect(targets(bishopMoves(h4, squareToIndex("h4")))).toEqual(["d8", "e1", "e7", "f2", "f6", "g3", "g5"]);
+        const a4 = parseFen("8/8/8/8/B7/8/8/8 w - - 0 1");
+        expect(targets(bishopMoves(a4, squareToIndex("a4")))).toEqual(["b3", "b5", "c2", "c6", "d1", "d7", "e8"]);
+    });
+
+    it("v začetni poziciji nima potez", () => {
+        const pos = parseFen(START_FEN);
+        expect(bishopMoves(pos, squareToIndex("c1"))).toEqual([]);
+    });
+
+    it("se ustavi pred svojo figuro in na nasprotnikovi", () => {
+        // d4: beli lovec; f6, b2: beli kmetje (ustavita ga pred sabo); b6: črni kmet (vzame, naprej ne gre)
+        const pos = parseFen("8/8/1p3P2/8/3B4/8/1P6/8 w - - 0 1");
+        expect(targets(bishopMoves(pos, squareToIndex("d4")))).toEqual(["b6", "c3", "c5", "e3", "e5", "f2", "g1"]);
+    });
+
+    it("deluje tudi za črne figure", () => {
+        // po 1. e4 e5 ima črni lovec f8 prosto diagonalo do a3
+        const pos = parseFen("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq e6 0 2");
+        expect(targets(bishopMoves(pos, squareToIndex("f8")))).toEqual(["a3", "b4", "c5", "d6", "e7"]);
+    });
+});
+
+describe("rookMoves", () => {
+    it("na sredini prazne plošče ima 14 potez", () => {
+        const pos = parseFen("8/8/8/8/3R4/8/8/8 w - - 0 1");
+        const from = squareToIndex("d4");
+        const moves = rookMoves(pos, from);
+        expect(targets(moves)).toEqual(["a4", "b4", "c4", "d1", "d2", "d3", "d5", "d6", "d7", "d8", "e4", "f4", "g4", "h4"]);
+        expect(moves.every((m) => m.from === from)).toBe(true);
+    });
+
+    it("na robu ne preide na drugo stran plošče", () => {
+        const h4 = parseFen("8/8/8/8/7R/8/8/8 w - - 0 1");
+        expect(targets(rookMoves(h4, squareToIndex("h4")))).toEqual(["a4", "b4", "c4", "d4", "e4", "f4", "g4", "h1", "h2", "h3", "h5", "h6", "h7", "h8"]);
+        const a4 = parseFen("8/8/8/8/R7/8/8/8 w - - 0 1");
+        expect(targets(rookMoves(a4, squareToIndex("a4")))).toEqual(["a1", "a2", "a3", "a5", "a6", "a7", "a8", "b4", "c4", "d4", "e4", "f4", "g4", "h4"]);
+    });
+
+    it("v začetni poziciji nima potez", () => {
+        const pos = parseFen(START_FEN);
+        expect(rookMoves(pos, squareToIndex("a1"))).toEqual([]);
+        expect(rookMoves(pos, squareToIndex("h8"))).toEqual([]);
+    });
+
+    it("se ustavi pred svojo figuro in na nasprotnikovi", () => {
+        // d4: bela trdnjava; d6: beli kmet; b4: črni skakač, f4: črni kmet (vzame, naprej ne gre)
+        const pos = parseFen("8/8/3P4/8/1n1R1p2/8/8/8 w - - 0 1");
+        expect(targets(rookMoves(pos, squareToIndex("d4")))).toEqual(["b4", "c4", "d1", "d2", "d3", "d5", "e4", "f4"]);
+    });
+
+    it("deluje tudi za črne figure", () => {
+        // a8: črna trdnjava; e8: črni kralj (ustavi), a1: bela trdnjava (vzame)
+        const pos = parseFen("r3k2r/8/8/8/8/8/8/R3K2R b Kq - 12 34");
+        expect(targets(rookMoves(pos, squareToIndex("a8")))).toEqual(["a1", "a2", "a3", "a4", "a5", "a6", "a7", "b8", "c8", "d8"]);
+    });
+});
+
+describe("queenMoves", () => {
+    it("na sredini prazne plošče ima 27 potez", () => {
+        const pos = parseFen("8/8/8/8/3Q4/8/8/8 w - - 0 1");
+        const from = squareToIndex("d4");
+        const moves = queenMoves(pos, from);
+        expect(targets(moves)).toEqual([
+            "a1", "a4", "a7", "b2", "b4", "b6", "c3", "c4", "c5",
+            "d1", "d2", "d3", "d5", "d6", "d7", "d8",
+            "e3", "e4", "e5", "f2", "f4", "f6", "g1", "g4", "g7", "h4", "h8",
+        ]);
+        expect(moves.every((m) => m.from === from)).toBe(true);
+    });
+
+    it("v začetni poziciji nima potez", () => {
+        const pos = parseFen(START_FEN);
+        expect(queenMoves(pos, squareToIndex("d1"))).toEqual([]);
+        expect(queenMoves(pos, squareToIndex("d8"))).toEqual([]);
+    });
+
+    it("v zapleteni poziciji (kiwipete): bela dama", () => {
+        const pos = parseFen(KIWIPETE);
+        expect(targets(queenMoves(pos, squareToIndex("f3")))).toEqual(["d3", "e3", "f4", "f5", "f6", "g3", "g4", "h3", "h5"]);
+    });
+
+    it("v zapleteni poziciji (kiwipete): črna dama", () => {
+        const pos = parseFen(KIWIPETE);
+        expect(targets(queenMoves(pos, squareToIndex("e7")))).toEqual(["c5", "d6", "d8", "f8"]);
     });
 });
