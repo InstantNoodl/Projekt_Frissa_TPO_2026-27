@@ -1,0 +1,28 @@
+name: shared
+
+on:
+  push:
+    paths:
+      - "shared/**"
+      - ".github/workflows/shared.yml"
+  pull_request:
+    paths:
+      - "shared/**"
+      - ".github/workflows/shared.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: shared
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: shared/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
