@@ -6,6 +6,7 @@ import {
     knightMoves,
     parseFen,
     pawnMoves,
+    pseudoLegalMoves,
     queenMoves,
     rookMoves,
     squareToIndex,
@@ -17,6 +18,11 @@ import {
 // Pri promociji doda še figuro, npr. "e8q".
 function targets(moves: BoardMove[]): string[] {
     return moves.map((m) => indexToSquare(m.to) + (m.promotion ?? "")).sort();
+}
+
+// Poteza v zapisu UCI, npr. "e2e4" ali "e7e8q".
+function uci(m: BoardMove): string {
+    return indexToSquare(m.from) + indexToSquare(m.to) + (m.promotion ?? "");
 }
 
 describe("knightMoves", () => {
@@ -288,5 +294,33 @@ describe("pawnMoves", () => {
     it("promocija za črnega", () => {
         const pos = parseFen("8/8/8/8/8/8/3p4/8 b - - 0 1");
         expect(targets(pawnMoves(pos, squareToIndex("d2")))).toEqual(["d1b", "d1n", "d1q", "d1r"]);
+    });
+});
+
+describe("pseudoLegalMoves", () => {
+    it("v začetni poziciji ima beli 20 potez", () => {
+        const pos = parseFen(START_FEN);
+        expect(pseudoLegalMoves(pos).map(uci).sort()).toEqual([
+            "a2a3", "a2a4", "b1a3", "b1c3", "b2b3", "b2b4", "c2c3", "c2c4", "d2d3", "d2d4",
+            "e2e3", "e2e4", "f2f3", "f2f4", "g1f3", "g1h3", "g2g3", "g2g4", "h2h3", "h2h4",
+        ]);
+    });
+
+    it("vrne le poteze strani, ki je na potezi", () => {
+        const pos = parseFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 0 1");
+        const moves = pseudoLegalMoves(pos);
+        expect(moves.length).toBe(20);
+        expect(moves.every((m) => pos.board[m.from]?.color === "b")).toBe(true);
+    });
+
+    it("kiwipete: 46 potez (48 legalnih minus 2 rokadi, ki prideta kasneje)", () => {
+        const pos = parseFen(KIWIPETE);
+        expect(pseudoLegalMoves(pos).length).toBe(46);
+    });
+
+    it("šteje tudi poteze, ki bi pustile kralja v šahu", () => {
+        // legalnih je 14; Kb6 (napada ga kmet c7) in b5-b6 (vezan kmet) sta le psevdo-legalni
+        const pos = parseFen("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
+        expect(pseudoLegalMoves(pos).length).toBe(16);
     });
 });

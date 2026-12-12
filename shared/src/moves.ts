@@ -207,3 +207,38 @@ export function pawnMoves(position: Position, from: number): BoardMove[] {
 
     return moves;
 }
+
+// Vse psevdo-legalne poteze strani, ki je na potezi (brez rokade).
+export function pseudoLegalMoves(position: Position): BoardMove[] {
+
+    const moves: BoardMove[] = [];
+    for (let idx = 0; idx <= 63; idx++) {
+
+        const piece = position.board[idx];
+
+        if (piece !== null && piece.color === position.turn) {
+            switch (piece.type) {
+                case "r":
+                    moves.push(...rookMoves(position, idx));
+                    break;
+                case "n":
+                    moves.push(...knightMoves(position, idx));
+                    break;
+                case "b":
+                    moves.push(...bishopMoves(position, idx));
+                    break;
+                case "k":
+                    moves.push(...kingMoves(position, idx));
+                    break;
+                case "q":
+                    moves.push(...queenMoves(position, idx));
+                    break;
+                case "p":
+                    moves.push(...pawnMoves(position, idx));
+                    break;
+            }
+        }
+    }
+
+    return moves;
+}
