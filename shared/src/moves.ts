@@ -1,4 +1,4 @@
-import type { PromotionPiece } from "./types";
+import type { Color, PromotionPiece, PieceType } from "./types";
 import type { Position } from "./position";
 
 // Poteza znotraj modula: polja kot indeksi 0–63.
@@ -208,7 +208,134 @@ export function pawnMoves(position: Position, from: number): BoardMove[] {
     return moves;
 }
 
-// Vse psevdo-legalne poteze strani, ki je na potezi (brez rokade).
+function attackedByStep(position: Position, square: number, byColor: Color, offsets: [number, number][], type: PieceType): boolean {
+
+    const rank = Math.floor(square / 8);
+    const file = square % 8;
+
+    for (const [df, dr] of offsets) {
+
+        const newRank = rank + dr;
+        const newFile = file + df;
+
+        if (newRank >= 0 && newRank <= 7 && newFile >= 0 && newFile <= 7) {
+            const newIdx = newRank * 8 + newFile;
+            const piece = position.board[newIdx];
+
+            if (piece !== null && piece.color === byColor && piece.type === type) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function attackedBySlide(position: Position, square: number, byColor: Color, directions: [number, number][], type: PieceType): boolean {
+
+    const rank = Math.floor(square / 8);
+    const file = square % 8;
+
+    for (const [df, dr] of directions) {
+
+        let newRank = rank + dr;
+        let newFile = file + df;
+
+        while (true) {
+
+            if (newRank >= 0 && newRank <= 7 && newFile >= 0 && newFile <= 7) {
+
+                const newIdx = newRank * 8 + newFile;
+                const piece = position.board[newIdx];
+
+                if (piece !== null) {
+                    if (piece.color === byColor && piece.type === type) {
+                        return true;
+                    }
+                    break;
+                }
+            } else {
+                break;
+            }
+            newRank += dr;
+            newFile += df;
+        }
+    }
+    return false;
+}
+
+// Ali polje square napada katera od figur barve byColor (ne glede na to, kaj stoji na njem).
+export function isSquareAttacked(position: Position, square: number, byColor: Color): boolean {
+
+    if (attackedByStep(position, square, byColor, KNIGHT_OFFSETS, "n")) {
+        return true;
+    }
+    if (attackedByStep(position, square, byColor, KING_OFFSETS, "k")) {
+        return true;
+    }
+    if (attackedBySlide(position, square, byColor, ROOK_OFFSETS, "r")) {
+        return true;
+    }
+    if (attackedBySlide(position, square, byColor, BISHOP_OFFSETS, "b")) {
+        return true;
+    }
+    if (attackedBySlide(position, square, byColor, QUEEN_OFFSETS, "q")) {
+        return true;
+    }
+
+    const dir = byColor === "w" ? -1 : 1;
+
+    const pawnOffsets: [number, number][] = [[1, dir], [-1, dir],];
+
+    if (attackedByStep(position, square, byColor, pawnOffsets, "p")) {
+        return true;
+    }
+
+
+    return false;
+}
+
+// Rokade strani, ki je na potezi, kot poteze kralja: e1-g1, e1-c1 (beli), e8-g8, e8-c8 (črni).
+export function castlingMoves(position: Position): BoardMove[] {
+
+    const moves: BoardMove[] = [];
+
+    if (position.turn === "w" && !isSquareAttacked(position, 4, "b")) {
+        if (position.castling.whiteKingside) {
+            if (position.board[5] === null && position.board[6] === null) {
+                if (!isSquareAttacked(position, 5, "b") && !isSquareAttacked(position, 6, "b")) {
+                    moves.push({ from: 4, to: 6 });
+                }
+            }
+        }
+        if (position.castling.whiteQueenside) {
+            if (position.board[1] === null && position.board[2] === null && position.board[3] === null) {
+                if (!isSquareAttacked(position, 2, "b") && !isSquareAttacked(position, 3, "b")) {
+                    moves.push({ from: 4, to: 2 });
+                }
+            }
+        }
+    }
+
+    if (position.turn === "b" && !isSquareAttacked(position, 60, "w")) {
+        if (position.castling.blackKingside) {
+            if (position.board[62] === null && position.board[61] === null) {
+                if (!isSquareAttacked(position, 62, "w") && !isSquareAttacked(position, 61, "w")) {
+                    moves.push({ from: 60, to: 62 });
+                }
+            }
+        }
+        if (position.castling.blackQueenside) {
+            if (position.board[59] === null && position.board[58] === null && position.board[57] === null) {
+                if (!isSquareAttacked(position, 59, "w") && !isSquareAttacked(position, 58, "w")) {
+                    moves.push({ from: 60, to: 58 });
+                }
+            }
+        }
+    }
+    return moves;
+}
+
+// Vse psevdo-legalne poteze strani, ki je na potezi.
 export function pseudoLegalMoves(position: Position): BoardMove[] {
 
     const moves: BoardMove[] = [];
@@ -240,5 +367,6 @@ export function pseudoLegalMoves(position: Position): BoardMove[] {
         }
     }
 
+    moves.push(...castlingMoves(position));
     return moves;
 }
