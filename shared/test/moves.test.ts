@@ -5,6 +5,7 @@ import {
     kingMoves,
     knightMoves,
     parseFen,
+    pawnMoves,
     queenMoves,
     rookMoves,
     squareToIndex,
@@ -13,8 +14,9 @@ import {
 } from "../src/index";
 
 // Iz seznama potez naredi urejen seznam ciljnih polj, npr. ["a3", "c3"].
+// Pri promociji doda še figuro, npr. "e8q".
 function targets(moves: BoardMove[]): string[] {
-    return moves.map((m) => indexToSquare(m.to)).sort();
+    return moves.map((m) => indexToSquare(m.to) + (m.promotion ?? "")).sort();
 }
 
 describe("knightMoves", () => {
@@ -199,5 +201,92 @@ describe("queenMoves", () => {
     it("v zapleteni poziciji (kiwipete): črna dama", () => {
         const pos = parseFen(KIWIPETE);
         expect(targets(queenMoves(pos, squareToIndex("e7")))).toEqual(["c5", "d6", "d8", "f8"]);
+    });
+});
+
+describe("pawnMoves", () => {
+    it("iz začetne vrste gre za 1 ali 2 polji (beli)", () => {
+        const pos = parseFen(START_FEN);
+        const from = squareToIndex("e2");
+        const moves = pawnMoves(pos, from);
+        expect(targets(moves)).toEqual(["e3", "e4"]);
+        expect(moves.every((m) => m.from === from)).toBe(true);
+    });
+
+    it("iz začetne vrste gre za 1 ali 2 polji (črni)", () => {
+        const pos = parseFen(START_FEN);
+        expect(targets(pawnMoves(pos, squareToIndex("d7")))).toEqual(["d5", "d6"]);
+    });
+
+    it("izven začetne vrste gre le za 1 polje", () => {
+        const white = parseFen("8/8/8/8/8/4P3/8/8 w - - 0 1");
+        expect(targets(pawnMoves(white, squareToIndex("e3")))).toEqual(["e4"]);
+        const black = parseFen("8/8/4p3/8/8/8/8/8 b - - 0 1");
+        expect(targets(pawnMoves(black, squareToIndex("e6")))).toEqual(["e5"]);
+    });
+
+    it("ne gre naprej, če je polje pred njim zasedeno", () => {
+        // e3: črni skakač; naravnost ga kmet ne more vzeti, čezenj pa ne more skočiti
+        const pos = parseFen("8/8/8/8/8/4n3/4P3/8 w - - 0 1");
+        expect(pawnMoves(pos, squareToIndex("e2"))).toEqual([]);
+    });
+
+    it("dvojni korak le, če sta prosti obe polji", () => {
+        // e4: črni skakač, e3 je prosto
+        const pos = parseFen("8/8/8/8/4n3/8/4P3/8 w - - 0 1");
+        expect(targets(pawnMoves(pos, squareToIndex("e2")))).toEqual(["e3"]);
+    });
+
+    it("jemlje diagonalno, a le nasprotnikove figure", () => {
+        // d4: beli kmet; c5: črni kmet (lahko vzame), e5: beli skakač (ne more)
+        const pos = parseFen("8/8/8/2p1N3/3P4/8/8/8 w - - 0 1");
+        expect(targets(pawnMoves(pos, squareToIndex("d4")))).toEqual(["c5", "d5"]);
+    });
+
+    it("na robu ne jemlje na drugi strani plošče", () => {
+        // a4: beli kmet, h4: črni kmet (z indeksi bi bilo a4 + 7 = h4)
+        const a4 = parseFen("8/8/8/8/P6p/8/8/8 w - - 0 1");
+        expect(targets(pawnMoves(a4, squareToIndex("a4")))).toEqual(["a5"]);
+        // h4: beli kmet, a6: črni kmet (z indeksi bi bilo h4 + 9 = a6)
+        const h4 = parseFen("8/8/p7/8/7P/8/8/8 w - - 0 1");
+        expect(targets(pawnMoves(h4, squareToIndex("h4")))).toEqual(["h5"]);
+    });
+
+    it("črni kmet gre in jemlje navzdol", () => {
+        // e5: črni kmet; d4, f4: beli kmetje
+        const pos = parseFen("8/8/8/4p3/3P1P2/8/8/8 b - - 0 1");
+        expect(targets(pawnMoves(pos, squareToIndex("e5")))).toEqual(["d4", "e4", "f4"]);
+    });
+
+    it("en passant za belega, le če je polje v FEN", () => {
+        // črni je ravno odigral d7-d5, beli kmet e5 lahko vzame na d6
+        const withEp = parseFen("8/8/8/3pP3/8/8/8/8 w - d6 0 1");
+        expect(targets(pawnMoves(withEp, squareToIndex("e5")))).toEqual(["d6", "e6"]);
+        const withoutEp = parseFen("8/8/8/3pP3/8/8/8/8 w - - 0 1");
+        expect(targets(pawnMoves(withoutEp, squareToIndex("e5")))).toEqual(["e6"]);
+    });
+
+    it("en passant za črnega", () => {
+        // beli je ravno odigral d2-d4, črni kmet e4 lahko vzame na d3
+        const pos = parseFen("8/8/8/8/3Pp3/8/8/8 b - d3 0 1");
+        expect(targets(pawnMoves(pos, squareToIndex("e4")))).toEqual(["d3", "e3"]);
+    });
+
+    it("promocija: 4 poteze namesto ene", () => {
+        const pos = parseFen("8/4P3/8/8/8/8/8/8 w - - 0 1");
+        expect(targets(pawnMoves(pos, squareToIndex("e7")))).toEqual(["e8b", "e8n", "e8q", "e8r"]);
+    });
+
+    it("promocija tudi pri jemanju", () => {
+        // e7: beli kmet, d8: črna trdnjava
+        const pos = parseFen("3r4/4P3/8/8/8/8/8/8 w - - 0 1");
+        expect(targets(pawnMoves(pos, squareToIndex("e7")))).toEqual([
+            "d8b", "d8n", "d8q", "d8r", "e8b", "e8n", "e8q", "e8r",
+        ]);
+    });
+
+    it("promocija za črnega", () => {
+        const pos = parseFen("8/8/8/8/8/8/3p4/8 b - - 0 1");
+        expect(targets(pawnMoves(pos, squareToIndex("d2")))).toEqual(["d1b", "d1n", "d1q", "d1r"]);
     });
 });

@@ -29,6 +29,8 @@ const ROOK_OFFSETS: [number, number][] = [
 
 const QUEEN_OFFSETS: [number, number][] = [...BISHOP_OFFSETS, ...ROOK_OFFSETS];
 
+const PROMOTIONS: PromotionPiece[] = ["q", "r", "b", "n"];
+
 // Psevdo-legalne poteze figure, ki naredi en korak za vsak [df, dr] iz offsets (konj, kralj).
 function stepMoves(position: Position, from: number, offsets: [number, number][]): BoardMove[] {
 
@@ -132,4 +134,76 @@ export function rookMoves(position: Position, from: number): BoardMove[] {
 // Psevdo-legalne poteze dame na polju from.
 export function queenMoves(position: Position, from: number): BoardMove[] {
     return slideMoves(position, from, QUEEN_OFFSETS);
+}
+
+// Psevdo-legalne poteze kmeta na polju from: korak, dvojni korak, jemanje, en passant, promocija.
+export function pawnMoves(position: Position, from: number): BoardMove[] {
+
+    const rank = Math.floor(from / 8);
+    const file = from % 8;
+
+    const piece = position.board[from];
+    if (piece === null) {
+        return [];
+    }
+    const ownColor = piece.color;
+
+    const dir = ownColor === "w" ? 1 : -1;
+    const startingRank = ownColor === "w" ? 1 : 6;
+    const finalRank = ownColor === "w" ? 7 : 0;
+
+    const moves: BoardMove[] = [];
+
+    // promocija ali navadna poteza
+    const add = (to: number) => {
+
+        if (Math.floor(to / 8) === finalRank) {
+
+            for (const p of PROMOTIONS) {
+                moves.push({ from, to, promotion: p });
+            }
+
+        } else {
+            moves.push({ from, to });
+        }
+    };
+
+    const newRank = rank + dir;
+
+    const singleIdx = newRank * 8 + file;
+    const singleTarget = position.board[singleIdx];
+
+    // korak in dvojni korak
+    if (singleTarget === null) {
+        add(singleIdx);
+
+        if (rank === startingRank) {
+
+            const doubleIdx = (newRank + dir) * 8 + file;
+
+            if (position.board[doubleIdx] === null) {
+                add(doubleIdx);
+            }
+        }
+    }
+
+    // običajno jemanje + en passant
+    for (const df of [-1, 1]) {
+
+        const newFile = file + df;
+
+        if (newFile >= 0 && newFile <= 7) {
+
+            const takeIdx = newRank * 8 + newFile;
+            const takeTarget = position.board[takeIdx];
+
+            if (takeTarget !== null && takeTarget.color !== ownColor) {
+                add(takeIdx);
+            } else if (takeTarget === null && takeIdx === position.enPassant) {
+                add(takeIdx);
+            }
+        }
+    }
+
+    return moves;
 }
