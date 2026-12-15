@@ -45,13 +45,12 @@ export class Game {
 
     // Vse legalne poteze ali samo tiste s polja from. Po koncu igre ni potez. Neveljavno polje vrže napako.
     legalMoves(from?: Square): Move[] {
+        const fromIdx = from === undefined ? undefined : squareToIndex(from);
 
         // Igra je končana, ni več potez
         if (this.result() !== null) {
             return [];
         }
-
-        const fromIdx = from === undefined ? undefined : squareToIndex(from);
 
         const moves: Move[] = [];
         const legalMovs: BoardMove[] = legalMoves(this.position);
@@ -70,16 +69,16 @@ export class Game {
         return moves;
     }
 
-    // Odigra potezo, če je legalna, in vrne true. Sicer vrne false. Napačno oblikovano polje vrže napako.
+    // Odigra potezo, če je legalna, in vrne true. Sicer vrne false. Po koncu igre vrne false.
+    // Napačno oblikovano polje vrže napako.
     makeMove(move: Move): boolean {
+        const moveFrom = squareToIndex(move.from);
+        const moveTo = squareToIndex(move.to);
 
         // Igra je končana -> false
         if (this.result() !== null) {
             return false;
         }
-
-        const moveFrom = squareToIndex(move.from);
-        const moveTo = squareToIndex(move.to);
 
         const moves = legalMoves(this.position);
 
@@ -112,14 +111,8 @@ export class Game {
 
     // Remi: pat, pravilo 50 potez, trikratna ponovitev ali premalo materiala.
     isDraw(): boolean {
-        if (this.isCheckmate()) {
-            return false;
-        }
-
-        return isStalemate(this.position)
-            || isFiftyMoveRule(this.position)
-            || isThreefoldRepetition(this.keys)
-            || isInsufficientMaterial(this.position);
+        const result = this.result();
+        return result !== null && result.winner === null;
     }
 
     // Rezultat ali null, dokler igra teče.
