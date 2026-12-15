@@ -1,6 +1,9 @@
 import { indexToSquare, squareToIndex, type CastlingRights, type Position } from "./position";
 import { Color, isSquare, Piece, PieceType } from "./types";
 
+// Začetna pozicija v zapisu FEN.
+export const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+
 // Prebere FEN in vrne pozicijo.
 export function parseFen(fen: string): Position {
 
