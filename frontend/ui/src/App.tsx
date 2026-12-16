@@ -1,9 +1,16 @@
-function App() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100">
-      <h1 className="text-3xl font-bold text-blue-600">Tailwind works</h1>
-    </div>
-  )
-}
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import HomePage from "./pages/Home/HomePage";
+import InvitePage from "./pages/Invite/InvitePage";
+import GamePage from "./pages/Game/GamePage";
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/invite/:roomId" element={<InvitePage />} />
+        <Route path="/game/:roomId" element={<GamePage />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
