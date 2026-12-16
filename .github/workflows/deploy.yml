@@ -1,0 +1,37 @@
+name: Deploy to GCP VM
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull and restart on GCP VM
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.GCP_VM_HOST }}
+          username: ${{ secrets.GCP_VM_USER }}
+          key: ${{ secrets.GCP_VM_SSH_KEY }}
+          script_stop: true
+          script: |
+            set -e
+            cd /frissa
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+
+            cd /frissa/shared
+            npm ci
+            npm run build
+
+            cd /frissa/server
+            npm ci --omit=dev
+            sudo pm2 startOrRestart ecosystem.config.js --update-env
