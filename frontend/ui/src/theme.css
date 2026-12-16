@@ -1,0 +1,26 @@
+:root,
+:root[data-theme="light"] {
+  --bg: #ffffff;
+  --surface: #d9d9d9;
+  --surface-2: #eeeeee;
+  --text: #111111;
+  --border: #bdbdbd;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #1b1b1f;
+  --surface: #2d2d33;
+  --surface-2: #26262b;
+  --text: #f0f0f0;
+  --border: #44444c;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  display: block;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+}
