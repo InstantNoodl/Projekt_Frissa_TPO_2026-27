@@ -12,6 +12,18 @@ Dokumentacija API-ja je dostopna na:
 
 Do logov na strežniku dostopamo z ukazom `sudo pm2 logs frissa-api`
 
+# Samodejna namestitev (CI/CD)
+Ob vsakem `push`-u na vejo `main` (ali ročnem zagonu v zavihku **Actions → Deploy to GCP VM → Run workflow**) GitHub Actions workflow `.github/workflows/deploy.yml` samodejno posodobi strežnik na Google Cloud VM:
+1. Povleče zadnje spremembe v `/frissa` (`git pull --ff-only origin main`).
+2. Namesti odvisnosti in zgradi paket `shared` (`npm ci && npm run build`).
+3. Namesti produkcijske odvisnosti v `server` (`npm ci --omit=dev`).
+4. Ponovno zažene API prek PM2 (`sudo pm2 startOrRestart ecosystem.config.js --update-env`).
+
+Za delovanje workflowa morajo biti v nastavitvah repozitorija (**Settings → Secrets and variables → Actions**) nastavljene naslednje skrivnosti:
+- `GCP_VM_HOST` – zunanji IP naslov strežnika (VM)
+- `GCP_VM_USER` – uporabniško ime na VM
+- `GCP_VM_SSH_KEY` – zasebni SSH ključ (ustrezni javni ključ mora biti dodan pod SSH Keys na GCP VM)
+
 # Baza
 Baza je instanca MariaDB.
 ER diagram baze izgleda tako:
