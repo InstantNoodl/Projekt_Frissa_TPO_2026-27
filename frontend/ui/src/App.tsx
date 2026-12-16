@@ -1,9 +1,7 @@
+import GamePage from './pages/GamePage'
+
 function App() {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100">
-      <h1 className="text-3xl font-bold text-blue-600">Tailwind works</h1>
-    </div>
-  )
+  return <GamePage />
 }
 
 export default App
