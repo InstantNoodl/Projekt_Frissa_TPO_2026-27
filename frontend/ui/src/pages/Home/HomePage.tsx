@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { MdPerson, MdSmartToy } from "react-icons/md";
 import Navbar from "../../components/Navbar/Navbar";
 import "./HomePage.css";
 
@@ -21,15 +22,12 @@ export default function HomePage() {
             className="mode-card"
             onClick={() => navigate(`/invite/${makeRoomId()}`)}
           >
-            <span className="mode-icon" aria-hidden="true">👤</span>
+            <MdPerson className="mode-icon" aria-hidden="true" />
             <span className="mode-label">VS</span>
           </button>
 
-          <button
-            className="mode-card"
-            onClick={() => navigate("/game/bot")}
-          >
-            <span className="mode-icon" aria-hidden="true">🤖</span>
+          <button className="mode-card" onClick={() => navigate("/game/bot")}>
+            <MdSmartToy className="mode-icon" aria-hidden="true" />
             <span className="mode-label">BOT</span>
           </button>
         </div>
