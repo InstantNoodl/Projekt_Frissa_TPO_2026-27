@@ -34,3 +34,8 @@ jobs:
             cd /frissa/server
             npm ci --omit=dev
             sudo pm2 startOrRestart ecosystem.config.js --update-env
+
+            # Frontend
+            cd /frissa/frontend/ui
+            npm ci
+            npm run build
