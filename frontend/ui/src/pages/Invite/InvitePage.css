@@ -1,0 +1,85 @@
+.invite {
+  display: flex;
+  justify-content: center;
+  padding: 64px 16px;
+}
+
+.invite-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 560px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.invite-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.invite-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.invite-qr {
+  padding: 12px;
+  border-radius: 8px;
+  background: #ffffff; /* QR codes need a light background to scan */
+}
+
+.invite-share {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 240px;
+}
+
+.invite-share p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.invite-link {
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+  text-align: left;
+  word-break: break-all;
+  cursor: pointer;
+}
+
+.invite-link:hover {
+  outline: 2px solid var(--text);
+}
+
+.invite-copied {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.invite-cancel {
+  padding: 8px 24px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.invite-cancel:hover {
+  outline: 2px solid var(--text);
+}
