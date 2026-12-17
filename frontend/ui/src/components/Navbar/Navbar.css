@@ -26,6 +26,9 @@
 }
 
 .navbar-settings-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 40px;
   height: 40px;
   padding: 0;
@@ -33,7 +36,6 @@
   border-radius: 8px;
   background: transparent;
   color: var(--text);
-  font-size: 20px;
   cursor: pointer;
 }
 
@@ -49,7 +51,8 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 240px;
+  width: 260px;
+  max-width: calc(100vw - 32px);
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -63,6 +66,18 @@
   gap: 12px;
 }
 
+.settings-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.settings-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
 .settings-section {
   display: flex;
   flex-direction: column;
@@ -71,6 +86,7 @@
 
 .piece-options {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
