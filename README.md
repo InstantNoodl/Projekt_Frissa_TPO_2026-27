@@ -56,3 +56,29 @@ game.result();                             // null med igro, sicer { winner, rea
 - Promocija: `{ from: "e7", to: "e8", promotion: "q" }`; brez `promotion` je nelegalna.
 - BE: vsako potezo preveri z `makeMove`; za eno partijo hrani en `Game`.
 - Predajo in odhod nasprotnika določi strežnik, ne `Game`.
+
+## Strežnik
+
+Odjemalec -> strežnik
+/**
+ * Data format:
+ * JSON {
+ *     action: create | join | leave
+ *     field1: ...
+ *     field2: ...
+ *     ...
+ * }
+ */
+ Strežnik -> odjemalec
+/\*\*
+ * Response format:
+ * JSON {
+ *     for: action # create | join | leave | ...
+ *     ok: true | false
+ *     field1: ...
+ *     field2: ...
+ *     error: error_message # when ok == false
+ * }
+ */
+
+ Inicializacija, ustvarjanje sobe, pridružitev sobi, zapustitev sobe, premiki.
