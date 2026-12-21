@@ -1,17 +1,6 @@
 # Projekt_Frissa_TPO_2026-27
 Spletna šahovska platforma z možnostjo večigralske igre in igre proti računalniku - narejena za predmet TPO v študijskem letu 2026/27.
 
-# API
-Zaledni del poženemo z `npm run start`. To požene nodemon, tako da se ob vsaki spremembi datoteke API samodejno ponovno zažene. Nastavljen je tudi NGINX obratni posrednik (reverse proxy), ki samodejno preusmeri klice na poddomeni api na port 3000, kjer teče API.
-
-Koren API-ja je:
-`https://api.frissa.top`
-
-Dokumentacija API-ja je dostopna na:
-`https://api.frissa.top/api-docs/`
-
-Do logov na strežniku dostopamo z ukazom `sudo pm2 logs frissa-api`
-
 # Samodejna namestitev (CI/CD)
 Ob vsakem `push`-u na vejo `main` (ali ročnem zagonu v zavihku **Actions → Deploy to GCP VM → Run workflow**) GitHub Actions workflow `.github/workflows/deploy.yml` samodejno posodobi strežnik na Google Cloud VM:
 1. Povleče zadnje spremembe v `/frissa` (`git pull --ff-only origin main`).
@@ -23,11 +12,6 @@ Za delovanje workflowa morajo biti v nastavitvah repozitorija (**Settings → Se
 - `GCP_VM_HOST` – zunanji IP naslov strežnika (VM)
 - `GCP_VM_USER` – uporabniško ime na VM
 - `GCP_VM_SSH_KEY` – zasebni SSH ključ (ustrezni javni ključ mora biti dodan pod SSH Keys na GCP VM)
-
-# Baza
-Baza je instanca MariaDB.
-ER diagram baze izgleda tako:
-![ER diagram](image.png)
 
 # Šahovska pravila (shared)
 

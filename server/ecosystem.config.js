@@ -2,8 +2,8 @@
 module.exports = {
     apps: [
         {
-            name: 'frissa-api',
-            script: 'app.js',
+            name: 'frissa-server',
+            script: 'index.js',
             cwd: '/frissa/server',
 
             instances: 1,
@@ -16,7 +16,7 @@ module.exports = {
 
             env: {
                 NODE_ENV: 'production',
-                PORT: 3000
+                PORT: 5000
             },
 
             time: true,

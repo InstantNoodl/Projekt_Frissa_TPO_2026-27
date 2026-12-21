@@ -24,8 +24,7 @@ jobs:
             set -e
             cd /frissa
             git fetch origin main
-            git checkout main
-            git pull --ff-only origin main
+            git reset --hard origin/main
 
             cd /frissa/shared
             npm ci
@@ -34,3 +33,8 @@ jobs:
             cd /frissa/server
             npm ci --omit=dev
             sudo pm2 startOrRestart ecosystem.config.js --update-env
+
+            # Frontend
+            cd /frissa/frontend/ui
+            npm ci
+            npm run build
