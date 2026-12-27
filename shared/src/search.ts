@@ -3,6 +3,7 @@ import type { BoardMove } from "./moves";
 import { legalMoves, inCheck } from "./legal";
 import { makeMove } from "./makemove";
 import { evaluatePosition } from "./evaluation";
+import { isFiftyMoveRule, isInsufficientMaterial } from "./draws";
 
 /**
  * Možnosti iskanja najboljše poteze.
@@ -60,6 +61,113 @@ class SearchTimeoutError extends Error {
     }
 }
 
+/** Vrednosti figur za razvrščanje potez. */
+const ORDER_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 10 };
+
+/** Ali poteza vzame figuro (tudi en passant). */
+function isCapture(position: Position, move: BoardMove): boolean {
+    return position.board[move.to] !== null
+        || (move.to === position.enPassant && position.board[move.from]?.type === "p");
+}
+
+/**
+ * Oceni, kako obetavna je poteza. Najprej jemanja (čim vrednejša žrtev
+ * s čim cenejšim napadalcem, MVV-LVA) in promocije. Boljši vrstni red
+ * pomeni več alfa-beta rezanja.
+ */
+function movePriority(position: Position, move: BoardMove): number {
+    let priority = 0;
+
+    if (isCapture(position, move)) {
+        const victim = position.board[move.to]?.type ?? "p";
+        const attacker = position.board[move.from]!.type;
+        priority += 100 + 10 * ORDER_VALUES[victim] - ORDER_VALUES[attacker];
+    }
+
+    if (move.promotion !== undefined) {
+        priority += 100 + 10 * ORDER_VALUES[move.promotion];
+    }
+
+    return priority;
+}
+
+/** Vrne nov seznam potez, urejen od najbolj do najmanj obetavne. */
+function orderMoves(position: Position, moves: BoardMove[]): BoardMove[] {
+    return [...moves].sort((a, b) => movePriority(position, b) - movePriority(position, a));
+}
+
+/**
+ * Mirovno iskanje (quiescence): na največji globini nadaljuje z jemanji in
+ * promocijami, da pozicije ne oceni sredi menjave figur (učinek horizonta).
+ */
+function quiescence(
+    position: Position,
+    moves: BoardMove[],
+    alpha: number,
+    beta: number,
+    ply: number,
+    deadline: number,
+    nodes: { count: number }
+): number {
+    const maximizing = position.turn === "w";
+    const check = inCheck(position);
+    let bestScore = maximizing ? -Infinity : Infinity;
+    let candidates = moves;
+
+    // V šahu preverimo vse poteze. Sicer lahko igralec tudi ne jemlje.
+    if (!check) {
+        bestScore = evaluatePosition(position, "w");
+
+        if (maximizing) {
+            alpha = Math.max(alpha, bestScore);
+        } else {
+            beta = Math.min(beta, bestScore);
+        }
+
+        if (alpha >= beta) {
+            return bestScore;
+        }
+
+        candidates = moves.filter(
+            (move) => move.promotion !== undefined || isCapture(position, move)
+        );
+    }
+
+    for (const move of orderMoves(position, candidates)) {
+        if (Date.now() >= deadline) {
+            throw new SearchTimeoutError();
+        }
+
+        nodes.count++;
+
+        const next = makeMove(position, move);
+        const nextMoves = legalMoves(next);
+        let score: number;
+
+        if (nextMoves.length === 0) {
+            score = inCheck(next)
+                ? (next.turn === "w" ? -MATE_SCORE + ply + 1 : MATE_SCORE - ply - 1)
+                : 0;
+        } else {
+            score = quiescence(next, nextMoves, alpha, beta, ply + 1, deadline, nodes);
+        }
+
+        if (maximizing) {
+            bestScore = Math.max(bestScore, score);
+            alpha = Math.max(alpha, bestScore);
+        } else {
+            bestScore = Math.min(bestScore, score);
+            beta = Math.min(beta, bestScore);
+        }
+
+        if (alpha >= beta) {
+            break;
+        }
+    }
+
+    return bestScore;
+}
+
 /**
  * Rekurzivno izvede minimax iskanje z alfa-beta rezanjem.
  *
@@ -107,16 +215,21 @@ function minimax(
         return 0;
     }
 
-    // Na doseženi globini ocenimo materialno vrednost pozicije.
+    // Remi po pravilu 50 potez ali zaradi premalo materiala (mat ima prednost).
+    if (isFiftyMoveRule(position) || isInsufficientMaterial(position)) {
+        return 0;
+    }
+
+    // Na doseženi globini nadaljujemo z mirovnim iskanjem.
     if (depth === 0) {
-        return evaluatePosition(position, "w");
+        return quiescence(position, moves, alpha, beta, ply, deadline, nodes);
     }
 
     if (position.turn === "w") {
         // Beli izbira potezo z najvišjo oceno.
         let bestScore = -Infinity;
 
-        for (const move of moves) {
+        for (const move of orderMoves(position, moves)) {
             const nextPosition = makeMove(position, move);
 
             const score = minimax(
@@ -145,7 +258,7 @@ function minimax(
     // Črni izbira potezo z najnižjo oceno.
     let bestScore = Infinity;
 
-    for (const move of moves) {
+    for (const move of orderMoves(position, moves)) {
         const nextPosition = makeMove(position, move);
 
         const score = minimax(
@@ -219,7 +332,7 @@ export function findBestMove(
     }
 
     // Varnostna izbira, če zmanjka časa že med prvo iteracijo.
-    let bestMove: BoardMove = moves[0];
+    let bestMove: BoardMove = orderMoves(position, moves)[0];
     let bestScore = evaluatePosition(position, "w");
     let completedDepth = 0;
 
@@ -230,9 +343,19 @@ export function findBestMove(
             ? -Infinity
             : Infinity;
 
+        // Okno alfa-beta se v korenu oži, ko najdemo boljšo potezo.
+        let alpha = -Infinity;
+        let beta = Infinity;
+
+        // Najprej najboljša poteza prejšnje iteracije, nato ostale po obetavnosti.
+        const rootMoves = [
+            bestMove,
+            ...orderMoves(position, moves).filter((move) => move !== bestMove),
+        ];
+
         try {
             // Za vsako legalno potezo ocenimo nadaljnjo pozicijo.
-            for (const move of moves) {
+            for (const move of rootMoves) {
                 if (Date.now() >= deadline) {
                     throw new SearchTimeoutError();
                 }
@@ -242,8 +365,8 @@ export function findBestMove(
                 const score = minimax(
                     nextPosition,
                     depth - 1,
-                    -Infinity,
-                    Infinity,
+                    alpha,
+                    beta,
                     1,
                     deadline,
                     nodes
@@ -255,11 +378,13 @@ export function findBestMove(
                         iterationBestScore = score;
                         iterationBestMove = move;
                     }
+                    alpha = Math.max(alpha, iterationBestScore);
                 } else {
                     if (score < iterationBestScore) {
                         iterationBestScore = score;
                         iterationBestMove = move;
                     }
+                    beta = Math.min(beta, iterationBestScore);
                 }
             }
 
@@ -267,6 +392,11 @@ export function findBestMove(
             bestMove = iterationBestMove;
             bestScore = iterationBestScore;
             completedDepth = depth;
+
+            // Najden je prisilni mat: globlje iskanje ni potrebno.
+            if (Math.abs(bestScore) >= MATE_SCORE - depth) {
+                break;
+            }
 
         } catch (error) {
             if (error instanceof SearchTimeoutError) {
