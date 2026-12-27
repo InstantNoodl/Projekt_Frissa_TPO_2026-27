@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { evaluatePosition } from "../src/evaluation";
+import { evaluateMaterial } from "../src/evaluation";
 import type { Position } from "../src/position";
 
 /**
@@ -26,12 +26,12 @@ function createEmptyPosition(): Position {
     };
 }
 
-describe("evaluatePosition", () => {
+describe("evaluateMaterial", () => {
     it("vrne 0 pri prazni šahovnici", () => {
         const position = createEmptyPosition();
 
-        expect(evaluatePosition(position, "w")).toBe(0);
-        expect(evaluatePosition(position, "b")).toBe(0);
+        expect(evaluateMaterial(position, "w")).toBe(0);
+        expect(evaluateMaterial(position, "b")).toBe(0);
     });
 
     it("vrne 0, kadar imata obe strani enako materialno vrednost", () => {
@@ -40,8 +40,8 @@ describe("evaluatePosition", () => {
         position.board[0] = { color: "w", type: "p" };
         position.board[8] = { color: "b", type: "p" };
 
-        expect(evaluatePosition(position, "w")).toBe(0);
-        expect(evaluatePosition(position, "b")).toBe(0);
+        expect(evaluateMaterial(position, "w")).toBe(0);
+        expect(evaluateMaterial(position, "b")).toBe(0);
     });
 
     it("pravilno ovrednoti dodatnega belega kmeta", () => {
@@ -51,8 +51,8 @@ describe("evaluatePosition", () => {
         position.board[8] = { color: "b", type: "p" };
         position.board[16] = { color: "w", type: "p" };
 
-        expect(evaluatePosition(position, "w")).toBe(100);
-        expect(evaluatePosition(position, "b")).toBe(-100);
+        expect(evaluateMaterial(position, "w")).toBe(100);
+        expect(evaluateMaterial(position, "b")).toBe(-100);
     });
 
     it("pravilno ovrednoti dodatno črno damo", () => {
@@ -62,8 +62,8 @@ describe("evaluatePosition", () => {
         position.board[8] = { color: "b", type: "p" };
         position.board[16] = { color: "b", type: "q" };
 
-        expect(evaluatePosition(position, "w")).toBe(-900);
-        expect(evaluatePosition(position, "b")).toBe(900);
+        expect(evaluateMaterial(position, "w")).toBe(-900);
+        expect(evaluateMaterial(position, "b")).toBe(900);
     });
 
     it("pravilno ovrednoti posamezne vrste figur", () => {
@@ -81,8 +81,8 @@ describe("evaluatePosition", () => {
 
             position.board[0] = { color: "w", type };
 
-          expect(evaluatePosition(position, "w")).toBe(value);
-         expect(evaluatePosition(position, "b")).toBe(value === 0 ? 0 : -value);
+          expect(evaluateMaterial(position, "w")).toBe(value);
+         expect(evaluateMaterial(position, "b")).toBe(value === 0 ? 0 : -value);
 
         }
 
@@ -101,7 +101,7 @@ describe("evaluatePosition", () => {
         // Črna: 330 + 320 = 650
         // Razlika: 1500 - 650 = 850
 
-        expect(evaluatePosition(position, "w")).toBe(850);
-        expect(evaluatePosition(position, "b")).toBe(-850);
+        expect(evaluateMaterial(position, "w")).toBe(850);
+        expect(evaluateMaterial(position, "b")).toBe(-850);
     });
 });
