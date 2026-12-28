@@ -7,3 +7,5 @@ export * from "./legal";
 export * from "./perft";
 export * from "./draws";
 export * from "./game";
+export * from "./evaluation";
+export * from "./search";
