@@ -67,8 +67,8 @@ export default function HomePage() {
           <span className="mode-label">VS</span>
         </button>
 
-        {/* The bot has no game behind it yet, so the button is switched off. */}
-        <button className="mode-card" disabled title="Coming soon">
+        {/* There is no bot page yet; /game/bot is a placeholder address. */}
+        <button className="mode-card" onClick={() => navigate("/game/bot")}>
           <MdSmartToy className="mode-icon" aria-hidden="true" />
           <span className="mode-label">BOT</span>
         </button>
