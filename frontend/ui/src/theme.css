@@ -24,3 +24,21 @@ body {
   color: var(--text);
   font-family: system-ui, sans-serif;
 }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* extra tokens: colors that were hardcoded in components */
+:root,
+:root[data-theme="light"] {
+  --danger: #c0392b;
+  --overlay: rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme="dark"] {
+  --danger: #ff7b6e;
+  --overlay: rgba(0, 0, 0, 0.65);
+}

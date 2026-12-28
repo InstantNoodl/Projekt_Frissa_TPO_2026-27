@@ -20,5 +20,11 @@ export default defineConfig({
   server: {
     // Allow the dev server to read ../../shared (outside this folder).
     fs: { allow: [repoRoot] },
+    proxy: {
+      "/ws": {
+        target: "ws://localhost:5000",
+        ws: true
+      }
+    }
   },
 })

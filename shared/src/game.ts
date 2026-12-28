@@ -13,9 +13,9 @@ export class Game {
     private keys: string[];
 
     // Brez argumenta: začetna pozicija. Neveljaven FEN vrže napako.
-    constructor(fen: string = START_FEN) {
+    constructor(fen: string = START_FEN, keys?: string[]) {
         this.position = parseFen(fen);
-        this.keys = [positionKey(this.position)];
+        this.keys = keys ?? [positionKey(this.position)];
     }
 
     // Trenutna pozicija v zapisu FEN.
@@ -137,5 +137,12 @@ export class Game {
         }
 
         return null;
+    }
+
+    toJSON() {
+        return {
+            fen: this.fen(),
+            keys: this.keys
+        }
     }
 }

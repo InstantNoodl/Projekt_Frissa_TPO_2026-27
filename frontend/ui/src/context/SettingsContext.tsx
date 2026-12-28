@@ -1,19 +1,6 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import "../theme.css";
-
-export type Theme = "light" | "dark";
-export type PieceSet = "classic" | "modern" | "pixel";
-
-interface Settings {
-  theme: Theme;
-  toggleTheme: () => void;
-  volume: number; // 0 to 100
-  setVolume: (value: number) => void;
-  pieceSet: PieceSet;
-  setPieceSet: (value: PieceSet) => void;
-}
-
-const SettingsContext = createContext<Settings | null>(null);
+import { SettingsContext, type PieceSet, type Theme } from "./settings";
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
@@ -34,11 +21,4 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       {children}
     </SettingsContext.Provider>
   );
-}
-
-// any component can call useSettings() to read or change the settings
-export function useSettings(): Settings {
-  const ctx = useContext(SettingsContext);
-  if (!ctx) throw new Error("useSettings must be used inside <SettingsProvider>");
-  return ctx;
 }

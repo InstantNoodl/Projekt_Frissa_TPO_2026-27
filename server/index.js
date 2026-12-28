@@ -1,132 +1,167 @@
-const { WebSocketServer } = require("ws")
-const RoomStore = require("./room_store")
+import { WebSocketServer } from "ws"
+import { Player, RoomStore } from "./room_store.js"
 
-const wss = new WebSocketServer({ host: "127.0.0.1", port: process.env.PORT || 5000 })
+setInterval(() => {
+    RoomStore.clearUnused()
+}, 60 * 1000);
 
-wss.on("connection", ws => {
-	const send = data => ws.send(JSON.stringify(data))
+const wss = new WebSocketServer({
+	host: "127.0.0.1",
+	port: process.env.PORT || 5000
+})
+
+wss.on("connection", (ws) => {
+	let player = new Player(null, ws)
+
+	ws._send = (data) => ws.send(JSON.stringify(data))
+    const send = ws._send
+
+    const broadcast = (data) =>
+        RoomStore.getRoom(player.roomId)
+            .players()
+            .forEach(p => p.ws._send(data))
+
+    const actions = {
+        init: (data) => {
+            var room = RoomStore.getRoom(data.roomId)
+
+            if (room) {
+                const _player = room.color(data.playerId)
+
+                if (_player) {
+                    player = room[_player]
+                    player.reconnect(ws)
+                }
+            } else
+                player = new Player(crypto.randomUUID(), ws)
+
+            send({
+                action: "init",
+                playerId: player.id,
+                roomId: player.roomId ?? undefined
+            })
+        },
+
+        create: () => {
+            send({
+                action: "create",
+                roomId: RoomStore.createRoom(),
+                ok: true
+            })
+        },
+
+        join: (data) => {
+            if (data.roomId == undefined)
+                return send({
+                    action: "join",
+                    ok: false,
+                    error: "Missing roomId"
+                })
+
+            const status = RoomStore.joinRoom(data.roomId, player)
+
+            if (status === "notfound")
+                return send({
+                    action: "join",
+                    ok: false,
+                    error: "Room with provided ID does not exist"
+                })
+
+            if (status === "full")
+                return send({
+                    action: "join",
+                    ok: false,
+                    error: "Room is already full"
+                })
+
+            const room = RoomStore.getRoom(data.roomId)
+            player.roomId = room.id
+
+            send({
+                action: "join",
+                rejoin: room.state === "ongoing",
+                game: room.game,
+                color: room.color(player.id),
+                ok: true
+            })
+
+            if (room.isFull()) {
+                if (room.state === "waiting")
+                    room.state === "ready"
+
+                if (room.state === "ready") {
+                    broadcast({
+                        action: "start"
+                    })
+                    room.state = "ongoing"
+                }
+            }
+        },
+
+        leave: () => {
+            const ok = RoomStore.leaveRoom(player)
+
+            if (!ok)
+                return send({
+                    action: "leave",
+                    ok,
+                    error: "Player is not in a room or provided room does not exist"
+                })
+
+            send({
+                action: "leave",
+                ok
+			})
+        },
+
+        move: (data) => {
+            const room = RoomStore.getRoom(player.roomId)
+
+            if (!room)
+                return send({
+                    action: "move",
+                    ok: false,
+                    error: "Room does not exist"
+                })
+
+            if (room.state !== "ongoing")
+                return send({
+                    action: "move",
+                    ok: false,
+                    error: "Game has not yet started"
+                })
+
+            const turn = room.game.turn() === "w" ? "white" : "black"
+
+            if (room[turn].id !== player.id)
+                return send({
+                    action: "move",
+                    ok: false,
+                    error: "It is not your turn"
+                })
+
+            broadcast({
+                action: "move",
+                move: data.move,
+                ok: room.game.makeMove(data.move)
+            })
+        },
+
+        default: () => {
+            console.error("Unknown action")
+        }
+    }
 
 	ws.on("error", console.error)
 
-	ws.on("close", (code, reason) => console.log(`Client disconnected: code - ${code}; reason - ${reason}`))
+	ws.on("close", (code, reason) => {
+        // AFTER A MINUTE!!!
+        //RoomStore.leaveRoom(player)
+    })
 
-	/**
-	 * Data format:
-	 * JSON {
-	 *     action: create | join | leave
-	 *     field1: ...
-	 *     field2: ...
-	 *     ...
-	 * }
-	 */
-	/**
-	 * Response format:
-	 * JSON {
-	 *     for: action # create | join | leave | ...
-	 *     ok: true | false
-	 *     field1: ...
-	 *     field2: ...
-	 *     error: error_message # when ok == false
-	 * }
-	 */
 	ws.on("message", data => {
+		//console.log(`Player: ${player.id}\nRoom: ${player.roomId}\nData: ${data}\n`)
 		data = JSON.parse(data.toString())
-
-		switch (data.action) {
-			case "init":
-				ws.id = data.playerId ?? crypto.randomUUID()
-				// add check for uniqueness
-				send({
-					for: "init",
-					ok: true,
-					playerId: ws.id
-				})
-				break
-			case "create":
-				send({
-					for: "create",
-					ok: true,
-					roomId: RoomStore.createRoom()
-				})
-				break
-			case "join":
-				if (data.roomId == undefined) {
-					send({
-						for: "join",
-						ok: false,
-						error: "Missing roomId"
-					})
-					break
-				}
-
-				if (data.playerId == undefined) {
-					send({
-						for: "join",
-						ok: false,
-						error: "Missing playerId"
-					})
-					break
-				}
-
-				const status = RoomStore.joinRoom(data.roomId, ws.id)
-
-				if (status === "notfound") {
-					send({
-						for: "join",
-						ok: false,
-						error: "Room with provided ID doesn't exist"
-					})
-					break
-				}
-
-				if (status === "full") {
-					send({
-						for: "join",
-						ok: false,
-						error: "Room is already full"
-					})
-					break
-				}
-
-				send({
-					for: "join",
-					ok: true
-				})
-				break
-			case "leave":
-				var success = RoomStore.leaveRoom(data.roomId, data.playerId);
-
-				if (!success) {
-					send({
-						for: "leave",
-						ok: false,
-						error: "Player is not in a room or provided room does not exist"
-					})
-					break
-				}
-
-				send({
-					for: "leave",
-					ok: true
-				})
-				break
-			case "move":
-				const game = RoomStore.getGame(data.roomId)
-
-				if (!game) {
-					send({
-						for: "move",
-						ok: false,
-						error: "Game (and room) does not exist"
-					})
-					break
-				}
-
-				send({
-					for: "move",
-					ok: game.makeMove(move) // todo
-				})
-				break
-		}
+        ;(actions[data.action] ?? actions.default)(data)
 	})
 })
