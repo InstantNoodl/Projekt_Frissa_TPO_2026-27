@@ -6,7 +6,7 @@ import {
   MdVolumeOff,
   MdVolumeUp,
 } from "react-icons/md";
-import { useSettings, type PieceSet } from "../../context/SettingsContext";
+import { useSettings, type PieceSet } from "../../context/settings";
 import "./SettingsMenu.css";
 
 const PIECE_SETS: { id: PieceSet; label: string }[] = [
