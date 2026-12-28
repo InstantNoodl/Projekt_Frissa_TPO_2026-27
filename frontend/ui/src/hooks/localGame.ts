@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Game, isSquare } from 'shared'
+import { MoveResponse, WSClientContext } from "../context/WSClientContext"
 
 /**
  * Holds one game from the shared chess rules (../../shared) and exposes
@@ -9,10 +10,14 @@ import { Game, isSquare } from 'shared'
  * server (online) or the bot, but the UI can keep using the same thing.
  */
 export function useLocalGame() {
-  const [game] = useState(() => new Game())
-  const [fen, setFen] = useState(() => game.fen())
+  const [game, setGame] = useState(new Game())
+  const [color, setColor] = useState<"white" | "black">("white")
+  const [, forceUpdate] = useState(false)
+  const WSClient = useContext(WSClientContext)
 
-  function tryMove(from: string, to: string): boolean {
+  function tryMove(from: string, to: string): false {
+    if (color[0] !== game.turn()) return false
+
     // Game.makeMove throws on a malformed square, so check first
     if (!isSquare(from) || !isSquare(to)) return false
 
@@ -22,17 +27,25 @@ export function useLocalGame() {
 
     // Promotion - for now: always queen
     const move = candidates.find((m) => m.promotion === 'q') ?? candidates[0]
-    if (!game.makeMove(move)) return false
+    WSClient.move(move)
 
-    setFen(game.fen())
-    return true
+    return false
+  }
+
+  function applyMove(data: MoveResponse) {
+    if (!data.ok)
+      return
+
+    game.makeMove(data.move)
+    forceUpdate(v => !v)
   }
 
   return {
-    fen,
-    turn: game.turn(),
-    isCheck: game.isCheck(),
-    result: game.result(),
+    game,
+    setGame,
+    color,
+    setColor,
     tryMove,
+    applyMove
   }
 }
