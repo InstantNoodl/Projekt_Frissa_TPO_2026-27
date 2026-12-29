@@ -1,0 +1,60 @@
+/* the three icons sit in a row inside the navbar */
+.sm {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sm-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sm-btn:hover,
+.sm-btn.active {
+  background: var(--border);
+}
+
+/* the popout hangs under the navbar, on the right.
+   .sm is not positioned, so "absolute" lines up with .navbar */
+.sm-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 220px;
+  max-width: calc(100vw - 32px); /* never wider than the screen */
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.sm-panel input[type="range"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.sm-option {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.sm-option.selected {
+  outline: 2px solid var(--text);
+}

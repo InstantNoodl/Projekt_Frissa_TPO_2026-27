@@ -4,7 +4,6 @@ import { useLocalGame } from '../../hooks/localGame'
 import { JoinResponse, WSClientContext } from "../../context/WSClientContext"
 import { Game } from "shared"
 import { useParams } from "react-router-dom"
-import InviteCard from "../Invite/InviteCard"
 
 export default function GamePage() {
   const { roomId } = useParams()
@@ -54,7 +53,6 @@ export default function GamePage() {
           </p>
         </div>
       </div>
-      <InviteCard />
     </div>
   )
 }
