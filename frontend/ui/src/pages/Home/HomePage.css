@@ -64,7 +64,7 @@
 }
 
 .mode-card:disabled:hover {
-  box-shadow: 0 0 0 2px var(--text);
+  box-shadow: none;
 }
 
 .home-error {
