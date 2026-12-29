@@ -56,5 +56,5 @@
 }
 
 .sm-option.selected {
-  outline: 2px solid var(--text);
+  box-shadow: 0 0 0 2px var(--text);
 }
