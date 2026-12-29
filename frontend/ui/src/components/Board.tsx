@@ -18,8 +18,8 @@ export type BoardProps = {
 }
 
 // All board colours live here, so the look is easy to change later.
-const LIGHT_SQUARE = '#e5e7eb'
-const DARK_SQUARE = '#6b7280'
+const LIGHT_SQUARE = 'var(--board-light)'
+const DARK_SQUARE = 'var(--board-dark)'
 
 export default function Board({
   fen,
