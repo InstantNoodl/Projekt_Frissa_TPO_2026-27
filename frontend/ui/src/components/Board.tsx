@@ -17,7 +17,7 @@ export type BoardProps = {
   onMove?: (from: string, to: string) => boolean
 }
 
-// All board colours live here, so the look is easy to change later.
+// Board colours live here
 const LIGHT_SQUARE = 'var(--board-light)'
 const DARK_SQUARE = 'var(--board-dark)'
 
