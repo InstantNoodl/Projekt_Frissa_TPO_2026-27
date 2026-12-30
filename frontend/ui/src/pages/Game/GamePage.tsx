@@ -1,15 +1,40 @@
 import { useContext, useEffect, useState } from "react"
-import Board from '../../components/Board'
-import { useLocalGame } from '../../hooks/localGame'
+import { useNavigate, useParams } from "react-router-dom"
+import { Game, type GameResult } from "shared"
+import Board from "../../components/Board"
+import { useLocalGame } from "../../hooks/localGame"
 import { JoinResponse, WSClientContext } from "../../context/WSClientContext"
-import { Game } from "shared"
-import { useParams } from "react-router-dom"
+import { GameActions, MessageCard, MoveHistory, PlayerPanel } from "./GamePanels"
+import "./GamePage.css"
 
+// The key makes React start from a clean state whenever the room changes.
 export default function GamePage() {
   const { roomId } = useParams()
-  const { game, setGame, color, setColor, tryMove, applyMove } = useLocalGame()
-  const [error, setError] = useState<string | null>(null)
+  return <GameView key={roomId} roomId={roomId} />
+}
+
+const DRAW_REASONS: Record<string, string> = {
+  stalemate: "stalemate",
+  "fifty-move": "the fifty-move rule",
+  repetition: "repetition",
+  "insufficient-material": "insufficient material",
+}
+
+function describeResult(result: GameResult, myColor: "white" | "black"): string {
+  if (result.winner === null)
+    return `Draw by ${DRAW_REASONS[result.reason] ?? result.reason}`
+
+  const how = result.reason === "checkmate" ? "Checkmate. " : ""
+  return `${how}${result.winner === myColor[0] ? "You win!" : "You lose."}`
+}
+
+function GameView({ roomId }: { roomId?: string }) {
+  const navigate = useNavigate()
   const WSClient = useContext(WSClientContext)
+  const { game, setGame, color, setColor, tryMove, applyMove } = useLocalGame()
+
+  const [error, setError] = useState<string | null>(null)
+  const [joined, setJoined] = useState(false)
 
   useEffect(() => {
     if (!roomId)
@@ -18,11 +43,12 @@ export default function GamePage() {
     const unsubscribers: (() => void)[] = [
       WSClient.on("join", (data: JoinResponse) => {
         if (!data.ok)
-          return setError(data.error!)
+          return setError(data.error ?? "Could not join the room")
 
         sessionStorage.setItem("roomId", roomId)
         setGame(new Game(data.game!.fen, data.game!.keys))
         setColor(data.color!)
+        setJoined(true)
       })
     ]
 
@@ -39,20 +65,55 @@ export default function GamePage() {
     return () => unsubscribers.forEach(fn => fn())
   }, [game])
 
+  if (error)
+    return (
+      <MessageCard
+        title="Can't join this game"
+        text={error}
+        actionLabel="Back to home"
+        onAction={() => navigate("/")}
+      />
+    )
+
+  if (!joined)
+    return <MessageCard title="Joining the room…" />
+
+  const result = game.result()
+  const myTurn = game.turn() === color[0]
+  const opponentColor = color === "white" ? "black" : "white"
+
+  const status = result
+    ? describeResult(result, color)
+    : `${myTurn ? "Your move" : "Opponent's move"}${game.isCheck() ? " – check!" : ""}`
+
   return (
-    <div className="min-h-screen flex flex-row items-center justify-center gap-20 bg-slate-200 p-5">
-      <div className="flex flex-col items-center justify-center gap-5">
-        <p className="text-lg text-red-500">{error ?? "Error placeholder"}</p>
-        <div className="flex flex-col items-center justify-center gap-5 bg-slate-100 p-4 rounded-sm">
-          <Board fen={game.fen()} onMove={tryMove} orientation={color} interactive={game.result() === null} />
-          {/* TEMPORARY debug line, to check the shared rules are connected. */}
-          <p className="text-sm text-slate-500">
-            {game.result()
-              ? `Game over: ${game.result()!.reason}, winner: ${game.result()!.winner ?? 'none'}`
-              : `${game.turn() === 'w' ? 'White' : 'Black'} to move${game.isCheck() ? ' (check)' : ''}`}
-          </p>
-        </div>
+    <main className="game">
+      <div className="game-header">
+        <p className={`game-status${result ? " game-status--over" : ""}`} aria-live="polite">
+          {status}
+        </p>
+        {result && (
+          <button className="game-btn game-btn--inline" onClick={() => navigate("/")}>
+            Back to home
+          </button>
+        )}
       </div>
-    </div>
+
+      <div className="game-grid">
+        <section className="game-board">
+          <Board
+            fen={game.fen()}
+            onMove={tryMove}
+            orientation={color}
+            interactive={result === null && myTurn}
+          />
+        </section>
+
+        <PlayerPanel who="opponent" color={opponentColor} active={!result && !myTurn} />
+        <PlayerPanel who="me" color={color} active={!result && myTurn} />
+        <MoveHistory />
+        <GameActions />
+      </div>
+    </main>
   )
 }
