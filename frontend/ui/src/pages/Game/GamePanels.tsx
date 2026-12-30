@@ -2,17 +2,26 @@
 // Clocks, captured pieces, move history and the resign/draw buttons are
 // placeholders until the server supports them.
 
+import type { PieceType } from "shared"
+import PieceIcon from "../../components/PieceIcon"
+
 type Color = "white" | "black"
 
 export function PlayerPanel({
   who,
   color,
   active,
+  captured,
+  advantage,
 }: {
   who: "opponent" | "me"
   color: Color
   /** true while it is this player's turn */
   active: boolean
+  /** pieces this player has captured (shown in the opponent's colour) */
+  captured: PieceType[]
+  /** material this player is ahead by (0 = not ahead) */
+  advantage: number
 }) {
   const name = who === "me" ? "You" : "Opponent"
 
@@ -25,8 +34,12 @@ export function PlayerPanel({
         {/* TODO: real clock, once the server sends time */}
         <span className="player-time">--:--</span>
       </div>
-      {/* TODO: captured pieces */}
-      <div className="player-captured">Captured pieces</div>
+      <div className="player-captured" aria-label="Captured pieces">
+        {captured.map((type, i) => (
+          <PieceIcon key={i} color={color === "white" ? "b" : "w"} type={type} size={22} />
+        ))}
+        {advantage > 0 && <span className="player-advantage">+{advantage}</span>}
+      </div>
     </section>
   )
 }

@@ -4,6 +4,7 @@ import { Game, type GameResult } from "shared"
 import Board from "../../components/Board"
 import { useLocalGame } from "../../hooks/localGame"
 import { JoinResponse, WSClientContext } from "../../context/WSClientContext"
+import { capturedPieces } from "../../utils/captured"
 import { GameActions, MessageCard, MoveHistory, PlayerPanel } from "./GamePanels"
 import "./GamePage.css"
 
@@ -82,6 +83,11 @@ function GameView({ roomId }: { roomId?: string }) {
   const myTurn = game.turn() === color[0]
   const opponentColor = color === "white" ? "black" : "white"
 
+  const { byWhite, byBlack, balance } = capturedPieces(game)
+  const myCaptured = color === "white" ? byWhite : byBlack
+  const opponentCaptured = color === "white" ? byBlack : byWhite
+  const myLead = color === "white" ? balance : -balance
+
   const status = result
     ? describeResult(result, color)
     : `${myTurn ? "Your move" : "Opponent's move"}${game.isCheck() ? " – check!" : ""}`
@@ -109,8 +115,10 @@ function GameView({ roomId }: { roomId?: string }) {
           />
         </section>
 
-        <PlayerPanel who="opponent" color={opponentColor} active={!result && !myTurn} />
-        <PlayerPanel who="me" color={color} active={!result && myTurn} />
+        <PlayerPanel who="opponent" color={opponentColor} active={!result && !myTurn}
+          captured={opponentCaptured} advantage={Math.max(0, -myLead)} />
+        <PlayerPanel who="me" color={color} active={!result && myTurn}
+          captured={myCaptured} advantage={Math.max(0, myLead)} />
         <MoveHistory />
         <GameActions />
       </div>

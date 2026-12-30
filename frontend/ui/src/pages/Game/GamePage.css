@@ -100,10 +100,22 @@
   border-radius: 8px;
   background: var(--surface-2);
   font-size: 0.8rem;
-  opacity: 0.8;
 }
 
 .player--me .player-captured { justify-content: flex-end; }
+
+/* small piece pictures overlap a little so a long list still fits */
+.piece-icon {
+  display: inline-block;
+  flex: none;
+  margin-right: -6px;
+}
+
+.player-advantage {
+  margin-left: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- panels and buttons ---------- */
 
