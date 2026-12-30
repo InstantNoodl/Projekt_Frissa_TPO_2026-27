@@ -36,7 +36,7 @@
 }
 
 .mode-card:hover {
-  outline: 2px solid var(--text);
+  box-shadow: 0 0 0 2px var(--text);
 }
 
 .mode-icon {
@@ -64,7 +64,7 @@
 }
 
 .mode-card:disabled:hover {
-  outline: none;
+  box-shadow: none;
 }
 
 .home-error {
