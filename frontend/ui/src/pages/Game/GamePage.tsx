@@ -1,10 +1,11 @@
 import { useContext, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
-import { Game, type GameResult } from "shared"
+import { Game, isSquare, type GameResult, type PromotionPiece } from "shared"
 import Board from "../../components/Board"
 import { useLocalGame } from "../../hooks/localGame"
 import { JoinResponse, WSClientContext } from "../../context/WSClientContext"
 import { capturedPieces } from "../../utils/captured"
+import PromotionDialog from "./PromotionDialog"
 import { GameActions, MessageCard, MoveHistory, PlayerPanel } from "./GamePanels"
 import "./GamePage.css"
 
@@ -36,6 +37,8 @@ function GameView({ roomId }: { roomId?: string }) {
 
   const [error, setError] = useState<string | null>(null)
   const [joined, setJoined] = useState(false)
+  // set while the player is choosing what to promote a pawn to
+  const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)
 
   useEffect(() => {
     if (!roomId)
@@ -83,6 +86,25 @@ function GameView({ roomId }: { roomId?: string }) {
   const myTurn = game.turn() === color[0]
   const opponentColor = color === "white" ? "black" : "white"
 
+  // Called when a piece is dropped on the board.
+  // A pawn reaching the last row needs the player's choice first, so we
+  // open the dialog instead of sending the move.
+  function handleMove(from: string, to: string): boolean {
+    if (isSquare(from) && isSquare(to)) {
+      const isPromotion = game.legalMoves(from).some((m) => m.to === to && m.promotion)
+      if (isPromotion) {
+        setPromotion({ from, to })
+        return false
+      }
+    }
+    return tryMove(from, to)
+  }
+
+  function choosePromotion(piece: PromotionPiece) {
+    if (promotion) tryMove(promotion.from, promotion.to, piece)
+    setPromotion(null)
+  }
+
   const { byWhite, byBlack, balance } = capturedPieces(game)
   const myCaptured = color === "white" ? byWhite : byBlack
   const opponentCaptured = color === "white" ? byBlack : byWhite
@@ -109,10 +131,17 @@ function GameView({ roomId }: { roomId?: string }) {
         <section className="game-board">
           <Board
             fen={game.fen()}
-            onMove={tryMove}
+            onMove={handleMove}
             orientation={color}
-            interactive={result === null && myTurn}
+            interactive={result === null && myTurn && !promotion}
           />
+          {promotion && myTurn && !result && (
+            <PromotionDialog
+              color={color === "white" ? "w" : "b"}
+              onSelect={choosePromotion}
+              onCancel={() => setPromotion(null)}
+            />
+          )}
         </section>
 
         <PlayerPanel who="opponent" color={opponentColor} active={!result && !myTurn}
