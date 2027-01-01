@@ -7,6 +7,9 @@ import { JoinResponse, WSClientContext } from "../../context/WSClientContext"
 import { buildHistory } from "../../utils/history"
 import { capturedPieces } from "../../utils/captured"
 import PromotionDialog from "./PromotionDialog"
+import { ConfirmDialog, GameOverDialog } from "./Dialogs"
+import { RESIGN_DRAW_READY } from "./features"
+import { useLeaveGuard } from "../../hooks/useLeaveGuard"
 import { GameActions, MessageCard, MoveHistory, PlayerPanel } from "./GamePanels"
 import "./GamePage.css"
 
@@ -23,12 +26,18 @@ const DRAW_REASONS: Record<string, string> = {
   "insufficient-material": "insufficient material",
 }
 
-function describeResult(result: GameResult, myColor: "white" | "black"): string {
+function describeResult(result: GameResult, myColor: "white" | "black"): { headline: string; detail: string } {
   if (result.winner === null)
-    return `Draw by ${DRAW_REASONS[result.reason] ?? result.reason}`
+    return { headline: "It's a draw", detail: `By ${DRAW_REASONS[result.reason] ?? result.reason}` }
 
-  const how = result.reason === "checkmate" ? "Checkmate. " : ""
-  return `${how}${result.winner === myColor[0] ? "You win!" : "You lose."}`
+  const won = result.winner === myColor[0]
+  const detail =
+    result.reason === "checkmate" ? "By checkmate"
+    : result.reason === "resign" ? (won ? "Your opponent resigned" : "You resigned")
+    : result.reason === "opponent-left" ? "Your opponent left the game"
+    : `By ${result.reason}`
+
+  return { headline: won ? "You win!" : "You lose.", detail }
 }
 
 function GameView({ roomId }: { roomId?: string }) {
@@ -39,6 +48,8 @@ function GameView({ roomId }: { roomId?: string }) {
   const [error, setError] = useState<string | null>(null)
   const [joined, setJoined] = useState(false)
   // set while the player is choosing what to promote a pawn to
+  const [resultDismissed, setResultDismissed] = useState(false) // "See the board" was clicked
+  const [confirm, setConfirm] = useState<"resign" | "draw" | null>(null)
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)
 
   useEffect(() => {
@@ -61,6 +72,9 @@ function GameView({ roomId }: { roomId?: string }) {
 
     return () => unsubscribers.forEach(fn => fn())
   }, [roomId])
+
+  // ask before leaving while the game is still running
+  const leave = useLeaveGuard(joined && game.result() === null)
 
   // the list of moves, rebuilt from the game whenever the position changes
   const fen = game.fen()
@@ -117,8 +131,9 @@ function GameView({ roomId }: { roomId?: string }) {
   const opponentCaptured = color === "white" ? byBlack : byWhite
   const myLead = color === "white" ? balance : -balance
 
-  const status = result
-    ? describeResult(result, color)
+  const outcome = result ? describeResult(result, color) : null
+  const status = outcome
+    ? `${outcome.headline} ${outcome.detail}`
     : `${myTurn ? "Your move" : "Opponent's move"}${game.isCheck() ? " – check!" : ""}`
 
   return (
@@ -156,8 +171,51 @@ function GameView({ roomId }: { roomId?: string }) {
         <PlayerPanel who="me" color={color} active={!result && myTurn}
           captured={myCaptured} advantage={Math.max(0, myLead)} />
         <MoveHistory moves={moves} />
-        <GameActions />
+        <GameActions
+          onResign={RESIGN_DRAW_READY && !result ? () => setConfirm("resign") : undefined}
+          onDraw={RESIGN_DRAW_READY && !result ? () => setConfirm("draw") : undefined}
+        />
       </div>
+
+      {outcome && !resultDismissed && (
+        <GameOverDialog
+          headline={outcome.headline}
+          detail={outcome.detail}
+          onSeeBoard={() => setResultDismissed(true)}
+          onHome={() => navigate("/")}
+        />
+      )}
+
+      {confirm === "resign" && (
+        <ConfirmDialog
+          title="Resign the game?"
+          text="Your opponent will win."
+          confirmLabel="Resign"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => setConfirm(null) /* TODO: send "resign" to the server */}
+        />
+      )}
+
+      {confirm === "draw" && (
+        <ConfirmDialog
+          title="Offer a draw?"
+          text="Your opponent can accept or decline."
+          confirmLabel="Offer draw"
+          onCancel={() => setConfirm(null)}
+          onConfirm={() => setConfirm(null) /* TODO: send "draw_offer" to the server */}
+        />
+      )}
+
+      {leave.target && (
+        <ConfirmDialog
+          title="Leave the game?"
+          text="The game is still in progress."
+          confirmLabel="Leave game"
+          cancelLabel="Stay"
+          onCancel={leave.stay}
+          onConfirm={leave.leave}
+        />
+      )}
     </main>
   )
 }

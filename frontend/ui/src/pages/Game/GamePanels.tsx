@@ -83,14 +83,14 @@ export function MoveHistory({ moves }: { moves: string[] }) {
   )
 }
 
-export function GameActions() {
+export function GameActions({ onResign, onDraw }: { onResign?: () => void; onDraw?: () => void }) {
+  // a button is disabled while there is no handler (backend not ready yet)
   return (
     <div className="game-actions">
-      {/* TODO: enable when the server supports resigning and draw offers */}
-      <button className="game-btn" disabled title="Not available yet">
+      <button className="game-btn" disabled={!onResign} title={onResign ? undefined : "Not available yet"} onClick={onResign}>
         Resign
       </button>
-      <button className="game-btn" disabled title="Not available yet">
+      <button className="game-btn" disabled={!onDraw} title={onDraw ? undefined : "Not available yet"} onClick={onDraw}>
         Draw
       </button>
     </div>
