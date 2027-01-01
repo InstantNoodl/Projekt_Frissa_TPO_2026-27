@@ -248,7 +248,8 @@ function attackedBySlide(position: Position, square: number, byColor: Color, dir
                 const piece = position.board[newIdx];
 
                 if (piece !== null) {
-                    if (piece.color === byColor && piece.type === type) {
+                    // Dama napada po vrstah, stolpcih in diagonalah, zato šteje pri obeh.
+                    if (piece.color === byColor && (piece.type === type || piece.type === "q")) {
                         return true;
                     }
                     break;
@@ -272,13 +273,11 @@ export function isSquareAttacked(position: Position, square: number, byColor: Co
     if (attackedByStep(position, square, byColor, KING_OFFSETS, "k")) {
         return true;
     }
+    // Trdnjava ali dama po vrstah in stolpcih, lovec ali dama po diagonalah.
     if (attackedBySlide(position, square, byColor, ROOK_OFFSETS, "r")) {
         return true;
     }
     if (attackedBySlide(position, square, byColor, BISHOP_OFFSETS, "b")) {
-        return true;
-    }
-    if (attackedBySlide(position, square, byColor, QUEEN_OFFSETS, "q")) {
         return true;
     }
 
