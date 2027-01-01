@@ -1,10 +1,9 @@
-import { useContext, useEffect, useMemo, useState } from "react"
+import { useContext, useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { Game, isSquare, type GameResult, type PromotionPiece } from "shared"
 import Board from "../../components/Board"
 import { useLocalGame } from "../../hooks/localGame"
 import { JoinResponse, WSClientContext } from "../../context/WSClientContext"
-import { buildHistory } from "../../utils/history"
 import { capturedPieces } from "../../utils/captured"
 import PromotionDialog from "./PromotionDialog"
 import { ConfirmDialog, GameOverDialog } from "./Dialogs"
@@ -47,9 +46,10 @@ function GameView({ roomId }: { roomId?: string }) {
 
   const [error, setError] = useState<string | null>(null)
   const [joined, setJoined] = useState(false)
-  // set while the player is choosing what to promote a pawn to
   const [resultDismissed, setResultDismissed] = useState(false) // "See the board" was clicked
   const [confirm, setConfirm] = useState<"resign" | "draw" | null>(null)
+  
+  // set while the player is choosing what to promote a pawn to
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null)
 
   useEffect(() => {
@@ -62,7 +62,7 @@ function GameView({ roomId }: { roomId?: string }) {
           return setError(data.error ?? "Could not join the room")
 
         sessionStorage.setItem("roomId", roomId)
-        setGame(new Game(data.game!.fen, data.game!.keys))
+        setGame(new Game(data.game!.fen, data.game!.keys, data.game!.history))
         setColor(data.color!)
         setJoined(true)
       })
@@ -76,12 +76,9 @@ function GameView({ roomId }: { roomId?: string }) {
   // ask before leaving while the game is still running
   const leave = useLeaveGuard(joined && game.result() === null)
 
-  // the list of moves, rebuilt from the game whenever the position changes
-  const fen = game.fen()
-  // `game` is a mutable object, so `fen` is what tells us the position changed
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const moves = useMemo(() => buildHistory(game.toJSON().keys), [game, fen])
-
+  // the list of moves
+  const moves = game.history().map((h) => h.san)
+  
   useEffect(() => {
     const unsubscribers: (() => void)[] = [
       WSClient.on("move", applyMove)
