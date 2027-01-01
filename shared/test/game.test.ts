@@ -174,3 +174,71 @@ describe("Game: konec igre", () => {
         expect(game.makeMove({ from: "e2", to: "e4" })).toBe(false);
     });
 });
+
+describe("Game: zgodovina potez", () => {
+    const sans = (game: Game) => game.history().map((h) => h.san);
+
+    it("nova igra nima potez", () => {
+        expect(new Game().history()).toEqual([]);
+    });
+
+    it("hrani poteze in zapis SAN v vrstnem redu", () => {
+        const game = new Game();
+        play(game, "e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6", "b5c6", "d7c6", "e1g1");
+        expect(sans(game)).toEqual(["e4", "e5", "Nf3", "Nc6", "Bb5", "a6", "Bxc6", "dxc6", "O-O"]);
+        expect(game.history()[0]).toEqual({ move: { from: "e2", to: "e4" }, san: "e4" });
+    });
+
+    it("nelegalna poteza ne spremeni zgodovine", () => {
+        const game = new Game();
+        play(game, "e2e4");
+        expect(game.makeMove({ from: "e4", to: "e6" })).toBe(false);
+        expect(sans(game)).toEqual(["e4"]);
+    });
+
+    it("promocija: poteza hrani promotion, zapis ima =D", () => {
+        const game = new Game("8/4P3/8/8/8/8/k7/4K3 w - - 0 1");
+        play(game, "e7e8q");
+        expect(game.history()).toEqual([{ move: { from: "e7", to: "e8", promotion: "q" }, san: "e8=Q" }]);
+    });
+
+    it("mat je označen z #", () => {
+        const game = new Game();
+        play(game, "f2f3", "e7e5", "g2g4", "d8h4");
+        expect(sans(game)).toEqual(["f3", "e5", "g4", "Qh4#"]);
+    });
+
+    it("history() vrne kopijo", () => {
+        const game = new Game();
+        play(game, "e2e4");
+        const history = game.history();
+        history[0].san = "spremenjeno";
+        history[0].move.to = "e3";
+        history.push({ move: { from: "d2", to: "d4" }, san: "d4" });
+        expect(game.history()).toEqual([{ move: { from: "e2", to: "e4" }, san: "e4" }]);
+    });
+
+    it("toJSON vsebuje zgodovino; new Game(fen, keys, history) nadaljuje isto igro", () => {
+        const game = new Game();
+        play(game, "e2e4", "e7e5", "g1f3");
+
+        // Kot pri strežniku: igra gre prek JSON (ponovna vključitev po osvežitvi strani).
+        const data = JSON.parse(JSON.stringify(game));
+        const copy = new Game(data.fen, data.keys, data.history);
+
+        expect(copy.fen()).toBe(game.fen());
+        expect(copy.history()).toEqual(game.history());
+        play(copy, "b8c6");
+        expect(sans(copy)).toEqual(["e4", "e5", "Nf3", "Nc6"]);
+        expect(sans(game)).toEqual(["e4", "e5", "Nf3"]);
+    });
+
+    it("brez history (stara uporaba new Game(fen, keys)) je zgodovina prazna", () => {
+        const game = new Game();
+        play(game, "e2e4");
+        const copy = new Game(game.fen(), game.toJSON().keys);
+        expect(copy.history()).toEqual([]);
+        play(copy, "e7e5");
+        expect(sans(copy)).toEqual(["e5"]);
+    });
+});
