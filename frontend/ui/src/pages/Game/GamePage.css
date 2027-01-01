@@ -128,10 +128,34 @@
   background: var(--surface);
 }
 
+/* fixed size: the list inside scrolls instead of the panel growing */
 .game-history {
-  min-height: 120px;
-  max-height: 220px;
+  display: flex;
+  flex-direction: column;
+  height: 220px;
+  overflow: hidden;
 }
+
+.move-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.move-row {
+  display: grid;
+  grid-template-columns: 2.5em 1fr 1fr;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-row:nth-child(odd) { background: var(--surface-2); }
+.move-number { opacity: 0.6; }
+.move--last { font-weight: 700; }
 
 .panel-title {
   margin: 0 0 8px;
@@ -230,7 +254,7 @@
       "actions board me";
   }
 
-  .game-history { max-height: none; }
+  .game-history { height: auto; }
   .game-actions { align-self: end; }
 
   .player,

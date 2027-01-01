@@ -1,9 +1,10 @@
-import { useContext, useEffect, useState } from "react"
+import { useContext, useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { Game, isSquare, type GameResult, type PromotionPiece } from "shared"
 import Board from "../../components/Board"
 import { useLocalGame } from "../../hooks/localGame"
 import { JoinResponse, WSClientContext } from "../../context/WSClientContext"
+import { buildHistory } from "../../utils/history"
 import { capturedPieces } from "../../utils/captured"
 import PromotionDialog from "./PromotionDialog"
 import { GameActions, MessageCard, MoveHistory, PlayerPanel } from "./GamePanels"
@@ -60,6 +61,12 @@ function GameView({ roomId }: { roomId?: string }) {
 
     return () => unsubscribers.forEach(fn => fn())
   }, [roomId])
+
+  // the list of moves, rebuilt from the game whenever the position changes
+  const fen = game.fen()
+  // `game` is a mutable object, so `fen` is what tells us the position changed
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const moves = useMemo(() => buildHistory(game.toJSON().keys), [game, fen])
 
   useEffect(() => {
     const unsubscribers: (() => void)[] = [
@@ -148,7 +155,7 @@ function GameView({ roomId }: { roomId?: string }) {
           captured={opponentCaptured} advantage={Math.max(0, -myLead)} />
         <PlayerPanel who="me" color={color} active={!result && myTurn}
           captured={myCaptured} advantage={Math.max(0, myLead)} />
-        <MoveHistory />
+        <MoveHistory moves={moves} />
         <GameActions />
       </div>
     </main>

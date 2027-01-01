@@ -2,6 +2,7 @@
 // Clocks, captured pieces, move history and the resign/draw buttons are
 // placeholders until the server supports them.
 
+import { useEffect, useRef } from "react"
 import type { PieceType } from "shared"
 import PieceIcon from "../../components/PieceIcon"
 
@@ -44,12 +45,40 @@ export function PlayerPanel({
   )
 }
 
-export function MoveHistory() {
+export function MoveHistory({ moves }: { moves: string[] }) {
+  const listRef = useRef<HTMLOListElement>(null)
+
+  // keep the newest move in view
+  useEffect(() => {
+    const list = listRef.current
+    if (list) list.scrollTop = list.scrollHeight
+  }, [moves.length])
+
+  // two moves (white, black) per row, like Lichess
+  const rows = []
+  for (let i = 0; i < moves.length; i += 2)
+    rows.push({ number: i / 2 + 1, white: i, black: i + 1 })
+
+  const move = (i: number) => (
+    <span className={`move${i === moves.length - 1 ? " move--last" : ""}`}>{moves[i] ?? ""}</span>
+  )
+
   return (
     <section className="panel game-history">
       <h2 className="panel-title">Move history</h2>
-      {/* TODO: list of moves */}
-      <p className="panel-empty">Moves will appear here</p>
+      {rows.length === 0 ? (
+        <p className="panel-empty">No moves yet</p>
+      ) : (
+        <ol className="move-list" ref={listRef}>
+          {rows.map((r) => (
+            <li key={r.number} className="move-row">
+              <span className="move-number">{r.number}.</span>
+              {move(r.white)}
+              {move(r.black)}
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   )
 }
