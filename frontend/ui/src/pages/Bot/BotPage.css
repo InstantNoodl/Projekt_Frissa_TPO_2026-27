@@ -1,0 +1,43 @@
+/* Igra proti računalniku. Barve so iz theme.css, zato deluje tudi temna tema. */
+.bot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 16px;
+}
+
+.bot fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.bot legend {
+  width: 100%;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.bot button {
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.bot button[aria-pressed='true'],
+.bot .bot-primary {
+  background: var(--surface);
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.bot-board {
+  width: min(100%, 640px, 75vh);
+}

@@ -20,6 +20,12 @@ export interface Move {
     promotion?: PromotionPiece; // samo pri promociji, takrat obvezno
 }
 
+// Odigrana poteza in njen zapis SAN, npr. { move: { from: "g1", to: "f3" }, san: "Nf3" }.
+export interface HistoryEntry {
+    move: Move;
+    san: string;
+}
+
 export type EndReason =
     | "checkmate"
     | "stalemate"
