@@ -36,6 +36,7 @@ const game = new Game();                   // začetna pozicija (ali new Game(fe
 game.legalMoves("e2");                     // [{ from: "e2", to: "e3" }, { from: "e2", to: "e4" }]
 game.makeMove({ from: "e2", to: "e4" });   // true; nelegalna poteza vrne false
 game.result();                             // null med igro, sicer { winner, reason }
+game.history();                            // [{ move: { from: "e2", to: "e4" }, san: "e4" }]
 ```
 
 | Metoda | Opis |
@@ -47,6 +48,8 @@ game.result();                             // null med igro, sicer { winner, rea
 | `makeMove(move)` | `true` ali `false`; napačno polje (npr. `"z9"`) vrže napako |
 | `isCheck()`, `isCheckmate()`, `isStalemate()`, `isDraw()` | `boolean` |
 | `result()` | `null` ali `{ winner: "w" \| "b" \| null, reason }` |
+| `history()` | odigrane poteze, najstarejša prva: `[{ move, san }]`; `san` je zapis za prikaz, npr. `"Nf3"`, `"exd5"`, `"O-O"`, `"e8=Q#"` |
+| `toJSON()` | `{ fen, keys, history }`; `new Game(fen, keys, history)` igro obnovi |
 
 `reason`: `"checkmate"`, `"stalemate"`, `"fifty-move"`, `"repetition"` ali `"insufficient-material"`.
 
@@ -56,6 +59,7 @@ game.result();                             // null med igro, sicer { winner, rea
 - Promocija: `{ from: "e7", to: "e8", promotion: "q" }`; brez `promotion` je nelegalna.
 - BE: vsako potezo preveri z `makeMove`; za eno partijo hrani en `Game`.
 - Predajo in odhod nasprotnika določi strežnik, ne `Game`.
+- FE ob ponovni vključitvi: `new Game(data.game.fen, data.game.keys, data.game.history)`, sicer se zgodovina izgubi. Zadnja poteza za označbo na šahovnici: `game.history().at(-1)?.move`.
 
 ## Strežnik
 
