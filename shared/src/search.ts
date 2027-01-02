@@ -1,6 +1,6 @@
 import type { Position } from "./position";
-import type { BoardMove } from "./moves";
-import { legalMoves, inCheck } from "./legal";
+import { pseudoLegalMoves, type BoardMove } from "./moves";
+import { legalMoves, inCheck, isCheckmate, kingAttacked } from "./legal";
 import { makeMove } from "./makemove";
 import { evaluatePosition } from "./evaluation";
 import { isFiftyMoveRule, isInsufficientMaterial } from "./draws";
@@ -96,13 +96,26 @@ function orderMoves(position: Position, moves: BoardMove[]): BoardMove[] {
     return [...moves].sort((a, b) => movePriority(position, b) - movePriority(position, a));
 }
 
+/** Ali ima stran na potezi le kralja in kmete. Takrat je pat dovolj verjeten, da ga preverimo. */
+function onlyKingAndPawns(position: Position): boolean {
+    for (const piece of position.board) {
+        if (piece !== null && piece.color === position.turn && piece.type !== "k" && piece.type !== "p") {
+            return false;
+        }
+    }
+    return true;
+}
+
 /**
  * Mirovno iskanje (quiescence): na največji globini nadaljuje z jemanji in
  * promocijami, da pozicije ne oceni sredi menjave figur (učinek horizonta).
+ *
+ * Zaradi hitrosti tu ne generiramo vseh legalnih potez: vzamemo psevdo-legalna
+ * jemanja in promocije ter legalnost preverimo le zanje. Vse poteze generiramo
+ * le v šahu (da najdemo mat) in ko ima stran na potezi le kralja in kmete (pat).
  */
 function quiescence(
     position: Position,
-    moves: BoardMove[],
     alpha: number,
     beta: number,
     ply: number,
@@ -112,9 +125,24 @@ function quiescence(
     const maximizing = position.turn === "w";
     const check = inCheck(position);
     let bestScore = maximizing ? -Infinity : Infinity;
-    let candidates = moves;
+    let candidates: BoardMove[] = [];
 
-    // V šahu preverimo vse poteze. Sicer lahko igralec tudi ne jemlje.
+    if (check || onlyKingAndPawns(position)) {
+        const moves = legalMoves(position);
+
+        if (moves.length === 0) {
+            if (!check) {
+                return 0; // pat
+            }
+            // Mat je slab za igralca, ki je na potezi.
+            return maximizing ? -MATE_SCORE + ply : MATE_SCORE - ply;
+        }
+
+        // V šahu preverimo vse poteze.
+        candidates = moves;
+    }
+
+    // Brez šaha lahko igralec tudi ne jemlje, zato je ocena pozicije spodnja meja.
     if (!check) {
         bestScore = evaluatePosition(position, "w");
 
@@ -128,7 +156,7 @@ function quiescence(
             return bestScore;
         }
 
-        candidates = moves.filter(
+        candidates = pseudoLegalMoves(position).filter(
             (move) => move.promotion !== undefined || isCapture(position, move)
         );
     }
@@ -138,19 +166,16 @@ function quiescence(
             throw new SearchTimeoutError();
         }
 
+        const next = makeMove(position, move);
+
+        // Psevdo-legalna poteza, ki pusti lastnega kralja napadenega, ni legalna.
+        if (!check && kingAttacked(next, position.turn)) {
+            continue;
+        }
+
         nodes.count++;
 
-        const next = makeMove(position, move);
-        const nextMoves = legalMoves(next);
-        let score: number;
-
-        if (nextMoves.length === 0) {
-            score = inCheck(next)
-                ? (next.turn === "w" ? -MATE_SCORE + ply + 1 : MATE_SCORE - ply - 1)
-                : 0;
-        } else {
-            score = quiescence(next, nextMoves, alpha, beta, ply + 1, deadline, nodes);
-        }
+        const score = quiescence(next, alpha, beta, ply + 1, deadline, nodes);
 
         if (maximizing) {
             bestScore = Math.max(bestScore, score);
@@ -199,6 +224,17 @@ function minimax(
 
     nodes.count++;
 
+    // Na doseženi globini nadaljujemo z mirovnim iskanjem. Vseh legalnih potez
+    // tu ne generiramo, ker je to najdražji del iskanja (mat preveri mirovno iskanje).
+    if (depth === 0) {
+        // Remi po pravilu 50 potez ali zaradi premalo materiala (mat ima prednost).
+        if ((isFiftyMoveRule(position) || isInsufficientMaterial(position)) && !isCheckmate(position)) {
+            return 0;
+        }
+
+        return quiescence(position, alpha, beta, ply, deadline, nodes);
+    }
+
     // Legalne poteze generiramo samo enkrat za trenutno pozicijo.
     const moves = legalMoves(position);
 
@@ -218,11 +254,6 @@ function minimax(
     // Remi po pravilu 50 potez ali zaradi premalo materiala (mat ima prednost).
     if (isFiftyMoveRule(position) || isInsufficientMaterial(position)) {
         return 0;
-    }
-
-    // Na doseženi globini nadaljujemo z mirovnim iskanjem.
-    if (depth === 0) {
-        return quiescence(position, moves, alpha, beta, ply, deadline, nodes);
     }
 
     if (position.turn === "w") {

@@ -75,6 +75,20 @@ describe("findBestMove", () => {
         expect(result.depth).toBe(0);
     });
 
+    it("v dobljeni poziciji ne vzame figure, če s tem povzroči pat (tudi pri globini 1)", () => {
+        // Bxb1 vzame trdnjavo, nato črni (Kh8, h7) nima legalne poteze.
+        const position = parseFen(
+            "7k/5K1p/7P/N7/4B3/PPP5/8/1r6 w - - 0 1"
+        );
+
+        for (const maxDepth of [1, 2, 3]) {
+            const result = findBestMove(position, { maxDepth, timeLimitMs: 5000 });
+
+            expect(toUci(result.bestMove!)).not.toBe("e4b1");
+            expect(result.score).toBeGreaterThan(0);
+        }
+    });
+
     it("vrne legalno potezo tudi pri zelo kratki časovni omejitvi", () => {
         const position = parseFen(START_FEN);
         const result = findBestMove(position, {
