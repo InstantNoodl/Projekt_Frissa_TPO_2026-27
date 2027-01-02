@@ -75,7 +75,7 @@
 }
 
 .invite-link:hover {
-  outline: 2px solid var(--text);
+  box-shadow: 0 0 0 2px var(--text);
 }
 
 .invite-copied {
@@ -93,5 +93,11 @@
 }
 
 .invite-cancel:hover {
-  outline: 2px solid var(--text);
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.invite-code strong {
+  font-family: monospace;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
 }

@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react'
-import { Game, isSquare } from 'shared'
+import { Game, isSquare, type PromotionPiece } from 'shared'
 import { MoveResponse, WSClientContext } from "../context/WSClientContext"
 
 /**
@@ -15,7 +15,7 @@ export function useLocalGame() {
   const [, forceUpdate] = useState(false)
   const WSClient = useContext(WSClientContext)
 
-  function tryMove(from: string, to: string): false {
+  function tryMove(from: string, to: string, promotion?: PromotionPiece): false {
     if (color[0] !== game.turn()) return false
 
     // Game.makeMove throws on a malformed square, so check first
@@ -25,8 +25,12 @@ export function useLocalGame() {
     const candidates = game.legalMoves(from).filter((m) => m.to === to)
     if (candidates.length === 0) return false
 
-    // Promotion - for now: always queen
-    const move = candidates.find((m) => m.promotion === 'q') ?? candidates[0]
+    // Promotion: use the piece the player chose (default queen if none given)
+    const move = promotion
+      ? candidates.find((m) => m.promotion === promotion)
+      : candidates.find((m) => m.promotion === 'q') ?? candidates[0]
+    if (!move) return false
+    
     WSClient.move(move)
 
     return false

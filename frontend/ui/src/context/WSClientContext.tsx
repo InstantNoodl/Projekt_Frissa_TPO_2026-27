@@ -1,5 +1,6 @@
 import { createContext } from "react";
 import { Move } from "shared";
+import type { HistoryEntry } from "shared"
 
 export interface InitResponse {
     action: "init"
@@ -18,6 +19,7 @@ export interface JoinResponse {
     game?: {
         fen: string,
         keys: string[]
+        history?: HistoryEntry[]
     }
     color?: "white" | "black"
     ok: boolean
