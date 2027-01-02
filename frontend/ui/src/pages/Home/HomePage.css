@@ -72,3 +72,58 @@
   color: var(--danger);
   text-align: center;
 }
+
+/* join with a code: sits under the two mode cards and is as wide as they are */
+.home-join {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 352px; /* 2 cards (160px) + the gap (32px) */
+}
+
+.home-join-label {
+  font-size: 0.9rem;
+}
+
+.home-join-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.home-join-input {
+  flex: 1;
+  min-width: 0; /* lets the input shrink on narrow phones */
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* below 16px iPhones zoom in when the input is focused */
+}
+
+.home-join-input::placeholder {
+  color: var(--text-muted);
+}
+
+.home-join-btn {
+  padding: 10px 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.home-join-btn:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--text);
+}
+
+.home-join-btn:disabled,
+.home-join-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -46,6 +46,9 @@ export default function InviteCard({ roomId, onCancel }: InviteCardProps) {
           <span className="invite-copied" aria-live="polite">
             {copied ? "Copied!" : "Click the link to copy it"}
           </span>
+          <p className="invite-code">
+            Game code: <strong>{roomId}</strong>
+          </p>
         </div>
       </div>
 
