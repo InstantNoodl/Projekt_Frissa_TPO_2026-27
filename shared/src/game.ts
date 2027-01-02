@@ -1,21 +1,39 @@
-import type { Color, GameResult, Move, Piece, Square } from "./types";
+import type { Color, GameResult, HistoryEntry, Move, Piece, Square } from "./types";
 import { indexToSquare, squareToIndex, type Position } from "./position";
 import { parseFen, START_FEN, toFen } from "./fen";
 import { makeMove } from "./makemove";
 import { inCheck, isCheckmate, isStalemate, legalMoves } from "./legal";
 import { isFiftyMoveRule, isInsufficientMaterial, isThreefoldRepetition, positionKey } from "./draws";
 import type { BoardMove } from "./moves";
+import { toSan } from "./san";
 
-// Igra: hrani trenutno pozicijo in ključe vseh pozicij.
+// Notranja poteza (indeksi 0–63) v zunanjo obliko ("e2", "e4").
+function toMove(m: BoardMove): Move {
+    const move: Move = { from: indexToSquare(m.from), to: indexToSquare(m.to) };
+    if (m.promotion !== undefined) {
+        move.promotion = m.promotion;
+    }
+    return move;
+}
+
+// Kopija vnosa zgodovine, da ga klicatelj ne more spremeniti v igri.
+function copyEntry(entry: HistoryEntry): HistoryEntry {
+    return { move: { ...entry.move }, san: entry.san };
+}
+
+// Igra: hrani trenutno pozicijo, ključe vseh pozicij in odigrane poteze.
 // Navzven uporablja polja kot nize ("e4"), znotraj indekse 0–63.
 export class Game {
     private position: Position;
     private keys: string[];
+    private played: HistoryEntry[];
 
     // Brez argumenta: začetna pozicija. Neveljaven FEN vrže napako.
-    constructor(fen: string = START_FEN, keys?: string[]) {
+    // keys in history sta za nadaljevanje igre iz toJSON() (npr. po osvežitvi strani).
+    constructor(fen: string = START_FEN, keys?: string[], history?: HistoryEntry[]) {
         this.position = parseFen(fen);
         this.keys = keys ?? [positionKey(this.position)];
+        this.played = history?.map(copyEntry) ?? [];
     }
 
     // Trenutna pozicija v zapisu FEN.
@@ -59,11 +77,7 @@ export class Game {
             if (fromIdx !== undefined && m.from !== fromIdx) {
                 continue;
             }
-            const move: Move = { from: indexToSquare(m.from), to: indexToSquare(m.to) };
-            if (m.promotion !== undefined) {
-                move.promotion = m.promotion;
-            }
-            moves.push(move);
+            moves.push(toMove(m));
         }
 
         return moves;
@@ -85,13 +99,22 @@ export class Game {
         for (const candidateMove of moves) {
             if (candidateMove.from === moveFrom && candidateMove.to === moveTo && candidateMove.promotion === move.promotion) {
 
+                // Zapis SAN potrebuje pozicijo pred potezo.
+                const san = toSan(this.position, candidateMove);
+
                 this.position = makeMove(this.position, candidateMove);
                 this.keys.push(positionKey(this.position));
+                this.played.push({ move: toMove(candidateMove), san });
                 return true;
             }
         }
 
         return false;
+    }
+
+    // Odigrane poteze od začetka, najstarejša prva. Vrne kopijo.
+    history(): HistoryEntry[] {
+        return this.played.map(copyEntry);
     }
 
     // Šah za stran na potezi.
@@ -139,10 +162,12 @@ export class Game {
         return null;
     }
 
+    // Za pošiljanje igre (npr. strežnik ob ponovni vključitvi): new Game(fen, keys, history) jo obnovi.
     toJSON() {
         return {
             fen: this.fen(),
-            keys: this.keys
+            keys: this.keys,
+            history: this.played
         }
     }
 }
